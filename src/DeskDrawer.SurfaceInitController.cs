@@ -43,7 +43,7 @@ sealed class SurfaceInitController
         GlassLive live = new GlassLive(_h.ShellWindow, dpi);
         live.HideInCaptureOf = delegate { return _h.App != null && _h.App.S != null && _h.App.S.HideInCapture; };
         if (!live.Attach(cornerHwnd)) { Log.Write("glass live unavailable (wda)"); FallbackOpaque(); return; }
-        live.Pause = delegate { return _h.IsDragBusy(); };
+        live.Pause = delegate { return _h.IsDragBusy() || HoverDockController.MotionActive; };
         live.PointerLevelOf = delegate { return Fx.ReducedMotion ? 0 : (_h.App != null && _h.App.S != null ? _h.App.S.PointerFx : 1); };
         live.Failed = delegate
         {

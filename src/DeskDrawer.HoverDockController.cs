@@ -22,15 +22,17 @@ sealed class HoverDockController
     internal const int InMs = 150;           // 图标缩放基础时长（保留；跳动的缩放用 HopScaleMs）
     internal const int OutMs = 170;          // 移出还原时长（轻轻退场：短于入场）
     // v290: 悬停动效分层——网格/工作台/紧凑图标原地跳起再落回（慢节奏），单行/双行只做整行布局微涨、图标不跳
-    internal const int HopInMs = 600;        // 网格/工作台/紧凑：跳起总时长（先慢上、再缓落；原 340ms 太快）
-    internal const int HopScaleMs = 320;     // 跳动伴随的平滑放大时长（入场缓出）
+    internal const int HopInMs = 950;        // v291c: 单段超慢跳总时长（上浮 62% + 稍快的柔落 38%，帧同步引擎驱动）
+    internal const int HopScaleMs = 520;     // v291c: 跳动伴随的平滑放大时长（入场缓出，和上浮同拍）
     internal const double CompactHopFrac = 0.75; // 紧凑跳幅 = 网格跳幅的 3/4
     internal const double HopMinPx = 6.0;
     internal const double HopMaxPx = 14.0;
     internal const double HopSizeFrac = 0.30;
     internal const double HopDefaultSize = 38.0;
-    internal const double HopUpFrac = 0.44;   // 顶点时刻（占 HopInMs）
-    internal const double HopLandFrac = 0.86; // 落地时刻
+    internal const double HopUpFrac = 0.62;   // v291c: 单段跳顶点时刻（占 HopInMs；62% 慢上浮、38% 稍快柔落）
+    // v291c: 上浮 cubic-bezier(0.30,0.20,0.30,1) 慢起缓停（更飘）；回落 cubic-bezier(0.42,0,0.58,1) 柔落（落地零速）
+    internal const double HopRiseX1 = 0.30, HopRiseY1 = 0.20, HopRiseX2 = 0.30, HopRiseY2 = 1.00;
+    internal const double HopFallX1 = 0.42, HopFallY1 = 0.00, HopFallX2 = 0.58, HopFallY2 = 1.00;
     // v118: 列表行缩略图列宽（原 42 → 44）：34px 缩略图 1.26× ≈ 42.8px，列内放得下，行高/行宽不变
     internal const double RowThumbColumn = 44.0;
     internal const int ViewCard = 0;   // 抽屉网格卡片（图标/缩略图放大 + 跳）
@@ -221,13 +223,284 @@ sealed class HoverDockController
         return e;
     }
 
-    // v289: 纵向跳跃轨迹（像素偏移）：0 → 最高点（负值=向上）→ 0 → 保持 0
-    internal static double[] HopOffsets(double hopPx)
+    static CubicEase EaseInOutEase()
     {
-        return new double[] { 0.0, -Math.Abs(hopPx), 0.0, 0.0 };
+        CubicEase e = new CubicEase();
+        e.EasingMode = EasingMode.EaseInOut;
+        return e;
     }
 
-    internal static double[] HopFractions() { return new double[] { 0.0, HopUpFrac, HopLandFrac, 1.0 }; }
+    // v291b: 单段跳纵向轨迹（像素偏移）：0 → 最高点 → 0
+    internal static double[] HopOffsets(double hopPx)
+    {
+        double h = Math.Abs(hopPx);
+        return new double[] { 0.0, -h, 0.0 };
+    }
+
+    internal static double[] HopFractions() { return new double[] { 0.0, HopUpFrac, 1.0 }; }
+
+    // v291c: 标准三次贝塞尔缓动（给定 x 求 y；牛顿迭代 + 二分兜底，保证单调且首尾精确）
+    internal static double CubicBezierEase(double x, double x1, double y1, double x2, double y2)
+    {
+        double px = Clamp01(x);
+        if (px <= 0.0) return 0.0;
+        if (px >= 1.0) return 1.0;
+        double t = px;
+        for (int i = 0; i < 8; i++)
+        {
+            double cur = BezCoord(t, x1, x2) - px;
+            if (Math.Abs(cur) < 1e-6) break;
+            double sl = BezSlope(t, x1, x2);
+            if (Math.Abs(sl) < 1e-6) break;
+            double nt = t - cur / sl;
+            if (nt < 0.0) nt = 0.0;
+            if (nt > 1.0) nt = 1.0;
+            if (Math.Abs(nt - t) < 1e-7) { t = nt; break; }
+            t = nt;
+        }
+        double lo = 0.0, hi = 1.0;
+        for (int i = 0; i < 12; i++)
+        {
+            double v = BezCoord(t, x1, x2);
+            if (Math.Abs(v - px) < 1e-6) break;
+            if (v < px) lo = t; else hi = t;
+            t = (lo + hi) * 0.5;
+        }
+        return BezCoord(t, y1, y2);
+    }
+
+    static double BezCoord(double t, double p1, double p2)
+    {
+        double u = 1.0 - t;
+        return 3.0 * u * u * t * p1 + 3.0 * u * t * t * p2 + t * t * t;
+    }
+
+    static double BezSlope(double t, double p1, double p2)
+    {
+        double u = 1.0 - t;
+        return 3.0 * u * u * p1 + 6.0 * u * t * (p2 - p1) + 3.0 * t * t * (1.0 - p2);
+    }
+
+    internal static double HopRiseEase(double t) { return CubicBezierEase(t, HopRiseX1, HopRiseY1, HopRiseX2, HopRiseY2); }
+    internal static double HopFallEase(double t) { return CubicBezierEase(t, HopFallX1, HopFallY1, HopFallX2, HopFallY2); }
+
+    // v291c: 悬停图标帧同步引擎——缩放与位移在同一渲染帧回调里一起更新（单时钟、亚像素、随时打断、从当前实际值接管）
+    sealed class IconAnim
+    {
+        internal FrameworkElement Icon;
+        internal ScaleTransform St;
+        internal TranslateTransform Tt;
+        internal bool Entering;
+        internal double StartMs;
+        internal double FromScale;
+        internal double ToScale;
+        internal double ScaleMs;
+        internal double FromY;
+        internal double ToY;
+        internal double PeakY;
+        internal double UpMs;
+        internal double DownMs;
+        internal double DurMs;
+    }
+
+    static readonly List<IconAnim> IconAnims = new List<IconAnim>();
+    static readonly Stopwatch IconClock = Stopwatch.StartNew();
+    static bool _iconRenderingHooked;
+    static double _iconTraceStartMs, _iconTraceLastMs, _iconTraceMaxGap;
+    static int _iconTraceFrames;
+
+    internal static bool MotionActive { get { return IconAnims.Count > 0; } }
+
+    static bool IconTraceOn() { return Environment.GetEnvironmentVariable("DESKDRAWER_HOVER_QA_FRAMES") == "1"; }
+
+    // v291c: 悬停慢跳专用时长——不受通用动效 350ms 红线夹取（悬停跳是用户明确要慢的装饰动画），只尊重 reducedMotion
+    internal static int HopDur(int ms)
+    {
+        if (Fx.ReducedMotion) return 0;
+        return ms < 0 ? 0 : ms;
+    }
+
+    static void HookIconLoop()
+    {
+        if (_iconRenderingHooked) return;
+        CompositionTarget.Rendering += OnIconRendering;
+        _iconRenderingHooked = true;
+        _iconTraceLastMs = -1.0;
+        _iconTraceMaxGap = 0.0;
+        _iconTraceFrames = 0;
+    }
+
+    static void UnhookIconLoop()
+    {
+        if (!_iconRenderingHooked) return;
+        CompositionTarget.Rendering -= OnIconRendering;
+        _iconRenderingHooked = false;
+    }
+
+    static void RemoveIconAnim(FrameworkElement icon)
+    {
+        if (icon == null) return;
+        for (int i = IconAnims.Count - 1; i >= 0; i--)
+            if (ReferenceEquals(IconAnims[i].Icon, icon)) IconAnims.RemoveAt(i);
+        if (IconAnims.Count == 0) UnhookIconLoop();
+    }
+
+    internal static void ClearIconAnims()
+    {
+        IconAnims.Clear();
+        UnhookIconLoop();
+    }
+
+    static double ReadFinite(double v, double fallback)
+    {
+        if (double.IsNaN(v) || double.IsInfinity(v)) return fallback;
+        return v;
+    }
+
+    static void StopWpfIconAnimations(ScaleTransform st, TranslateTransform tt, double curScale, double curY)
+    {
+        if (st != null)
+        {
+            st.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            st.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            st.ScaleX = curScale;
+            st.ScaleY = curScale;
+        }
+        if (tt != null)
+        {
+            tt.BeginAnimation(TranslateTransform.YProperty, null);
+            tt.Y = curY;
+        }
+    }
+
+    static void StartIconEnter(FrameworkElement icon, double scale, int ms, int view)
+    {
+        int dur = HopDur(ms);
+        if (dur <= 0) return;
+        double size = icon.ActualHeight > 4.0 ? icon.ActualHeight : icon.Height;
+        ScaleTransform st = Fx.EnsureScale(icon);
+        TranslateTransform tt = Fx.EnsureTranslate(icon);
+        icon.RenderTransformOrigin = Origin;
+        double curX = ReadFinite(st != null ? st.ScaleX : 1.0, 1.0);
+        double curY = ReadFinite(tt != null ? tt.Y : 0.0, 0.0);
+        StopWpfIconAnimations(st, tt, curX, curY);
+        RemoveIconAnim(icon);
+        IconAnim a = new IconAnim();
+        a.Icon = icon; a.St = st; a.Tt = tt; a.Entering = true;
+        a.FromScale = curX; a.ToScale = scale;
+        a.FromY = curY; a.ToY = 0.0; a.PeakY = -HopPxForView(view, size);
+        a.StartMs = IconClock.Elapsed.TotalMilliseconds;
+        a.UpMs = dur * HopUpFrac; if (a.UpMs < 1.0) a.UpMs = 1.0;
+        a.DownMs = dur - a.UpMs; if (a.DownMs < 1.0) a.DownMs = 1.0;
+        a.DurMs = a.UpMs + a.DownMs;
+        a.ScaleMs = HopDur(Math.Min(HopScaleMs, ms)); if (a.ScaleMs < 1.0) a.ScaleMs = 1.0;
+        IconAnims.Add(a);
+        HookIconLoop();
+        if (IconTraceOn() && IconAnims.Count == 1) _iconTraceStartMs = a.StartMs;
+    }
+
+    static void StartIconExit(FrameworkElement icon, int ms)
+    {
+        if (icon == null) return;
+        int dur = HopDur(ms);
+        ScaleTransform st = Fx.EnsureScale(icon);
+        TranslateTransform tt = Fx.EnsureTranslate(icon);
+        icon.RenderTransformOrigin = Origin;
+        if (dur <= 0)
+        {
+            RemoveIconAnim(icon);
+            IconScale(icon, 1.0, 0);
+            LandHop(icon, 0);
+            return;
+        }
+        double curX = ReadFinite(st != null ? st.ScaleX : 1.0, 1.0);
+        double curY = ReadFinite(tt != null ? tt.Y : 0.0, 0.0);
+        if (Math.Abs(curX - 1.0) < 0.0005 && Math.Abs(curY) < 0.0005)
+        {
+            RemoveIconAnim(icon);
+            StopWpfIconAnimations(st, tt, 1.0, 0.0);
+            return;
+        }
+        StopWpfIconAnimations(st, tt, curX, curY);
+        RemoveIconAnim(icon);
+        IconAnim a = new IconAnim();
+        a.Icon = icon; a.St = st; a.Tt = tt; a.Entering = false;
+        a.StartMs = IconClock.Elapsed.TotalMilliseconds;
+        a.FromScale = curX; a.FromY = curY; a.DurMs = dur;
+        IconAnims.Add(a);
+        HookIconLoop();
+        if (IconTraceOn() && IconAnims.Count == 1) _iconTraceStartMs = a.StartMs;
+    }
+
+    static void OnIconRendering(object sender, EventArgs e)
+    {
+        double now = IconClock.Elapsed.TotalMilliseconds;
+        bool trace = IconTraceOn();
+        if (trace && _iconRenderingHooked)
+        {
+            if (_iconTraceLastMs >= 0.0)
+            {
+                double gap = now - _iconTraceLastMs;
+                if (gap > _iconTraceMaxGap) _iconTraceMaxGap = gap;
+                if (gap > 34.0) Log.Write("hover motion long frame gap=" + gap.ToString("0.0") + "ms");
+            }
+            _iconTraceFrames++;
+            _iconTraceLastMs = now;
+        }
+        if (IconAnims.Count == 0) { UnhookIconLoop(); return; }
+        for (int i = IconAnims.Count - 1; i >= 0; i--)
+        {
+            IconAnim a = IconAnims[i];
+            if (a.Icon == null || a.St == null || a.Tt == null) { IconAnims.RemoveAt(i); continue; }
+            double el = now - a.StartMs;
+            if (el < 0.0) el = 0.0;
+            if (a.Entering)
+            {
+                double sT = a.ScaleMs <= 0.0 ? 1.0 : Clamp01(el / a.ScaleMs);
+                double sc = a.FromScale + (a.ToScale - a.FromScale) * EaseOut(sT);
+                a.St.ScaleX = sc; a.St.ScaleY = sc;
+                double y;
+                if (el <= a.UpMs)
+                {
+                    double p = Clamp01(a.UpMs <= 0.0 ? 1.0 : el / a.UpMs);
+                    y = a.FromY + (a.PeakY - a.FromY) * HopRiseEase(p);
+                }
+                else
+                {
+                    double p = Clamp01(a.DownMs <= 0.0 ? 1.0 : (el - a.UpMs) / a.DownMs);
+                    y = a.PeakY + (a.ToY - a.PeakY) * HopFallEase(p);
+                }
+                a.Tt.Y = y;
+                if (el >= a.DurMs && el >= a.ScaleMs)
+                {
+                    a.St.ScaleX = a.ToScale; a.St.ScaleY = a.ToScale; a.Tt.Y = a.ToY;
+                    IconAnims.RemoveAt(i);
+                }
+            }
+            else
+            {
+                double p = Clamp01(a.DurMs <= 0.0 ? 1.0 : el / a.DurMs);
+                double k = EaseInOut(p);
+                double sc = a.FromScale + (1.0 - a.FromScale) * k;
+                a.St.ScaleX = sc; a.St.ScaleY = sc;
+                a.Tt.Y = a.FromY + (0.0 - a.FromY) * k;
+                if (p >= 1.0)
+                {
+                    a.St.ScaleX = 1.0; a.St.ScaleY = 1.0; a.Tt.Y = 0.0;
+                    IconAnims.RemoveAt(i);
+                }
+            }
+        }
+        if (IconAnims.Count == 0)
+        {
+            UnhookIconLoop();
+            if (trace)
+            {
+                double span = now - _iconTraceStartMs;
+                Log.Write("hover motion frames=" + _iconTraceFrames + " maxgap=" + _iconTraceMaxGap.ToString("0.0") + "ms span=" + span.ToString("0") + "ms");
+            }
+        }
+    }
 
     internal static double HopPxFor(double iconSize)
     {
@@ -288,6 +561,7 @@ sealed class HoverDockController
 
     internal static void IconScale(FrameworkElement icon, double scale, int ms)
     {
+        if (ms <= 0) RemoveIconAnim(icon);
         ElementScale(icon, scale, ms, Origin);
     }
 
@@ -301,12 +575,14 @@ sealed class HoverDockController
         if (icon == null) return;
         double size = icon.ActualHeight > 4.0 ? icon.ActualHeight : icon.Height;
         double hop = HopPxForView(view, size);
-        int scaleMs = ms <= 0 ? 0 : Math.Min(HopScaleMs, ms);
-        IconScale(icon, scale, scaleMs);
+        // 保证 TransformGroup 子项顺序为 [ScaleTransform, TranslateTransform]（自检与外部依赖此顺序）
+        Fx.EnsureScale(icon);
         TranslateTransform tt = Fx.EnsureTranslate(icon);
         // 开发验收钩子：仅用于截图峰值（默认零行为）
         if (Environment.GetEnvironmentVariable("DESKDRAWER_HOVER_DOCK_HOP_HOLD") == "1")
         {
+            RemoveIconAnim(icon);
+            IconScale(icon, scale, 0);
             tt.BeginAnimation(TranslateTransform.YProperty, null);
             tt.Y = -hop;
             return;
@@ -314,25 +590,14 @@ sealed class HoverDockController
         int dur = Fx.Dur(ms);
         if (dur <= 0)
         {
+            RemoveIconAnim(icon);
+            IconScale(icon, scale, 0);
             tt.BeginAnimation(TranslateTransform.YProperty, null);
             tt.Y = 0.0;
             return;
         }
-        // v290: 随时打断——首帧从当前实际 Y 接管（不跳回 0），再慢上跳、缓落回 0
-        double curY = tt.Y;
-        if (double.IsNaN(curY) || double.IsInfinity(curY)) curY = 0.0;
-        double[] off = HopOffsets(hop);
-        double[] fr = HopFractions();
-        DoubleAnimationUsingKeyFrames ay = new DoubleAnimationUsingKeyFrames();
-        ay.FillBehavior = FillBehavior.HoldEnd;
-        KeySpline up = new KeySpline(0.18, 0.72, 0.32, 1.0);
-        KeySpline down = new KeySpline(0.45, 0.00, 0.80, 0.55);
-        KeyTime k0 = KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(0));
-        ay.KeyFrames.Add(new SplineDoubleKeyFrame(curY, k0, up));
-        ay.KeyFrames.Add(new SplineDoubleKeyFrame(off[1], KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(dur * fr[1])), up));
-        ay.KeyFrames.Add(new SplineDoubleKeyFrame(off[2], KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(dur * fr[2])), down));
-        ay.KeyFrames.Add(new LinearDoubleKeyFrame(off[3], KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(dur))));
-        tt.BeginAnimation(TranslateTransform.YProperty, ay);
+        // v291c: 帧同步单段慢跳——缩放/位移同一渲染帧推进，首帧从当前实际值接管，上浮慢、回落稍快、全程亚像素
+        StartIconEnter(icon, scale, ms, view);
     }
 
     internal static void LandHop(FrameworkElement icon, int ms)
@@ -342,13 +607,16 @@ sealed class HoverDockController
         int dur = Fx.Dur(ms <= 0 ? 0 : ms);
         if (dur <= 0)
         {
+            RemoveIconAnim(icon);
             tt.BeginAnimation(TranslateTransform.YProperty, null);
             tt.Y = 0.0;
             return;
         }
-        // v290: 轻轻退场——从当前实际 Y 平滑回落（短于入场），不硬切
-        DoubleAnimation a = new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(dur));
-        a.EasingFunction = Ease();
+        // v291b: 轻轻退场——捕获当前实际 Y（可能停在半空），平滑回落，不硬切
+        double curY = tt.Y;
+        if (double.IsNaN(curY) || double.IsInfinity(curY)) curY = 0.0;
+        DoubleAnimation a = new DoubleAnimation(curY, 0.0, TimeSpan.FromMilliseconds(dur));
+        a.EasingFunction = EaseInOutEase();
         a.FillBehavior = FillBehavior.HoldEnd;
         tt.BeginAnimation(TranslateTransform.YProperty, a);
     }
@@ -918,9 +1186,14 @@ sealed class HoverDockController
         }
         else if (icon != null)
         {
-            // v290: 缩放/位移都从当前实际值平滑回落（轻轻退场，短于入场）
-            IconScale(icon, 1.0, ms);
-            LandHop(icon, ms);
+            // v291c: 缩放/位移同引擎从当前实际值平滑回落（轻轻退场，短于入场）
+            if (animate) StartIconExit(icon, ms);
+            else
+            {
+                RemoveIconAnim(icon);
+                IconScale(icon, 1.0, 0);
+                LandHop(icon, 0);
+            }
         }
         if (card != null)
         {
@@ -943,6 +1216,7 @@ sealed class HoverDockController
         if (had) ResetVisual(false);
         DockReset(false);
         ClearRowAnims();
+        ClearIconAnims();
         if (log && had) Log.Write("hover dock cancel view=" + v + " key=" + k);
     }
 
@@ -955,6 +1229,7 @@ sealed class HoverDockController
         if (had) ResetVisual(false);
         DockReset(false);
         ClearRowAnims();
+        ClearIconAnims();
         if (had) Log.Write("hover dock reset (setting) key=" + k);
     }
 
