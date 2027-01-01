@@ -27,6 +27,14 @@ sealed class HoverDockController
     internal const int SettleQuietMs = 60;   // v292: 距最后一次指针移动至少 60ms
     internal const double LiftStd = 4.0;     // v292: 标准档上移 4 DIP
     internal const double LiftLight = 2.0;   // v292: 轻微档上移 2 DIP
+    // 1.2.0: 第 3 档「经典 Dock」——恢复 1.1.7 hover dock 手感（全局默认仍是第 2 档停稳轻抬）
+    internal const double DockScale = 1.26;
+    internal const double DockLift = 9.0;
+    internal const int DockInMs = 150;
+    internal const int DockOutMs = 170;
+    internal const double DockShift1 = 10.0;
+    internal const double DockShift2 = 4.0;
+    internal const double DockShift3 = 1.5;
     // v290: 悬停动效分层——网格/工作台/紧凑图标原地跳起再落回（慢节奏），单行/双行只做整行布局微涨、图标不跳
     internal const int HopInMs = 950;        // v291c: 单段超慢跳总时长（上浮 62% + 稍快的柔落 38%，帧同步引擎驱动）
     internal const int HopScaleMs = 520;     // v291c: 跳动伴随的平滑放大时长（入场缓出，和上浮同拍）
@@ -68,6 +76,7 @@ sealed class HoverDockController
     FrameworkElement _icon;
     string _key;
     int _view;
+    int _mode;
     double _scale = Scale;
     // v235: 列表行悬停的指针光晕抑制 + 平滑布局动画（v237: CompositionTarget.Rendering 帧同步 + Stopwatch 高精度时间 + 缓入缓出）
     FrameworkElement _haloCard;
@@ -105,7 +114,7 @@ sealed class HoverDockController
 
     internal HoverDockController(IHoverDockHost h) { _h = h; }
 
-    // v132: 悬停外观设置——返回悬停放大档位（0 关 / 1 轻微 / 2 标准）；不再有挤压邻项
+    // 1.2.0 悬停三档：1 静态 / 2 当前停稳轻抬 / 3 经典 Dock（1.1.7）
     int SettingsValue()
     {
         Settings s = _h.HoverSettings;
@@ -115,8 +124,8 @@ sealed class HoverDockController
     internal static double ScaleOf(int hoverScale)
     {
         int v = Settings.NormalizeHoverScale(hoverScale);
-        if (v == 0) return 1.0;
-        if (v == 1) return ScaleLight;
+        if (v == 1) return 1.0;
+        if (v == 3) return DockScale;
         return Scale;
     }
 
@@ -124,23 +133,21 @@ sealed class HoverDockController
     internal static double RowScaleOf(int hoverScale)
     {
         int v = Settings.NormalizeHoverScale(hoverScale);
-        if (v == 0) return 1.0;
-        if (v == 1) return RowScaleLight;
-        return RowScale;
+        return v == 3 ? RowScale : 1.0;
     }
 
     // v292: 所有视图统一——标准 1.10× / 轻微 1.06× / 关 1.0×
     internal static double ScaleForView(int view, int hoverScale)
     {
         int v = Settings.NormalizeHoverScale(hoverScale);
-        return v == 0 ? 1.0 : (v == 1 ? ScaleLight : Scale);
+        return v == 1 ? 1.0 : (v == 3 ? DockScale : Scale);
     }
 
     internal static double LiftOf(int hoverScale)
     {
         int v = Settings.NormalizeHoverScale(hoverScale);
-        if (v == 0) return 0.0;
-        return v == 1 ? LiftLight : LiftStd;
+        if (v == 1) return 0.0;
+        return v == 3 ? DockLift : LiftStd;
     }
 
     internal static double LiftForView(int view, int hoverScale) { return LiftOf(hoverScale); }
@@ -151,70 +158,67 @@ sealed class HoverDockController
         return sinceEnterMs >= DwellMs && sinceMoveMs >= SettleQuietMs;
     }
 
-    // v234: 列表行布局度量（0 关 / 1 轻微 / 2 标准）——CardBuildController 的悬停皮肤按这些值真排版
+    // 1.2.0: 列表行布局只在第 3 档（经典 Dock）启用，第 1/2 档只做基础排版
     internal static double RowWidthOf(int hoverScale)
     {
         int v = Settings.NormalizeHoverScale(hoverScale);
-        if (v == 0) return RowBaseWidth;
-        return RowBaseWidth * (v == 1 ? RowScaleLight : RowScale);
+        return v == 3 ? RowBaseWidth * RowScale : RowBaseWidth;
     }
 
     internal static double RowHeightOf(bool twoLine, int hoverScale)
     {
         int v = Settings.NormalizeHoverScale(hoverScale);
         double b = twoLine ? 66.0 : 44.0;
-        if (v == 0) return b;
-        double add = v == 1 ? (twoLine ? 10.0 : 8.0) : (twoLine ? 14.0 : 12.0);
-        return b + add;
+        return v == 3 ? b + (twoLine ? 14.0 : 12.0) : b;
     }
 
     internal static double RowFontNameOf(int hoverScale)
     {
         int v = Settings.NormalizeHoverScale(hoverScale);
-        return v == 0 ? 12.0 : (v == 1 ? 13.5 : 14.5);
+        return v == 3 ? 14.5 : 12.0;
     }
 
     internal static double RowFontMetaOf(int hoverScale)
     {
         int v = Settings.NormalizeHoverScale(hoverScale);
-        return v == 0 ? 11.0 : (v == 1 ? 11.75 : 12.5);
+        return v == 3 ? 12.5 : 11.0;
     }
 
     internal static double RowFontSubOf(int hoverScale)
     {
         int v = Settings.NormalizeHoverScale(hoverScale);
-        return v == 0 ? 12.0 : (v == 1 ? 12.75 : 13.5);
+        return v == 3 ? 13.5 : 12.0;
     }
 
     internal static double RowIconSizeOf(int hoverScale)
     {
         int v = Settings.NormalizeHoverScale(hoverScale);
-        return v == 0 ? 22.0 : (v == 1 ? 26.0 : 28.0);
+        return v == 3 ? 28.0 : 22.0;
     }
 
     internal static double RowThumbSizeOf(int hoverScale)
     {
         int v = Settings.NormalizeHoverScale(hoverScale);
-        return v == 0 ? 34.0 : (v == 1 ? 40.0 : 42.0);
+        return v == 3 ? 42.0 : 34.0;
     }
 
     // v235: 列表行统一图标中心栏——普通图标行与缩略图行共用同一列宽，图标/缩略图都在列内居中（不再 32 vs 44 双栏错位）
     internal static double RowIconColOf(int hoverScale)
     {
         int v = Settings.NormalizeHoverScale(hoverScale);
-        return v == 0 ? 44.0 : (v == 1 ? 52.0 : 56.0);
+        return v == 3 ? 56.0 : 44.0;
     }
 
     internal static double RowSizeColOf(int hoverScale)
     {
         int v = Settings.NormalizeHoverScale(hoverScale);
-        return v == 0 ? 68.0 : (v == 1 ? 76.0 : 80.0);
+        return v == 3 ? 80.0 : 68.0;
     }
 
     internal static double RowTimeColOf(int hoverScale)
     {
         int v = Settings.NormalizeHoverScale(hoverScale);
-        return v == 0 ? 84.0 : (v == 1 ? 96.0 : 100.0);
+        return v == 3 ? 100.0 : 84.0;
     }
 
     static double Clamp01(double p) { return p < 0.0 ? 0.0 : (p > 1.0 ? 1.0 : p); }
@@ -227,7 +231,7 @@ sealed class HoverDockController
     internal static double EaseInOut(double t) { t = Clamp01(t); return t < 0.5 ? 4.0 * t * t * t : 1.0 - Math.Pow(-2.0 * t + 2.0, 3.0) / 2.0; }
     // v101: 进入用轻微 over-back 缓动（末端约 3–7% 过冲再落定），离开仍用对称缓入缓出（不回弹）
     internal static double EaseOutBack(double t, double c1) { t = Clamp01(t); double u = t - 1.0; double c3 = c1 + 1.0; return 1.0 + c3 * u * u * u + c1 * u * u; }
-    internal static double RowBackOf(int hoverScale) { int v = Settings.NormalizeHoverScale(hoverScale); return v == 1 ? RowBackLight : RowBackStd; }
+    internal static double RowBackOf(int hoverScale) { int v = Settings.NormalizeHoverScale(hoverScale); return v == 3 ? RowBackStd : 0.0; }
     internal static double RowWidthAt(int hoverScale, double p) { p = ClampP(p); return Lerp(RowBaseWidth, RowWidthOf(hoverScale), p); }
     internal static double RowHeightAt(bool twoLine, int hoverScale, double p) { double b = twoLine ? 66.0 : 44.0; p = ClampP(p); return Lerp(b, RowHeightOf(twoLine, hoverScale), p); }
     internal static double RowFontNameAt(int hoverScale, double p) { p = Clamp01(p); return Lerp(12.0, RowFontNameOf(hoverScale), p); }
@@ -692,9 +696,8 @@ sealed class HoverDockController
     internal static void ApplyRowSkinAt(FrameworkElement card, int mode, double progress)
     {
         if (card == null) return;
-        int v = Settings.NormalizeHoverScale(mode);
-        double p = ClampP(progress);
-        if (v == 0) p = 0.0;
+        int v = mode <= 0 ? 0 : Settings.NormalizeHoverScale(mode);
+        double p = v == 0 ? 0.0 : ClampP(progress);
         Action<int, double> skin = GetRowSkin(card);
         if (skin != null)
         {
@@ -708,7 +711,7 @@ sealed class HoverDockController
     internal static void ApplyRowSkin(FrameworkElement card, int level)
     {
         if (card == null) return;
-        int v = Settings.NormalizeHoverScale(level);
+        int v = level <= 0 ? 0 : Settings.NormalizeHoverScale(level);
         ApplyRowSkinAt(card, v, v == 0 ? 0.0 : 1.0);
     }
 
@@ -836,20 +839,26 @@ sealed class HoverDockController
     // ── v272: Dock 式弹性避让（目标放大/上浮，邻项联动让位） ──────────────
     internal static double DockShiftOf(int hoverScale, int dist)
     {
-        // v288: 取消挤压邻项——任何距离的位移恒为 0
-        return 0.0;
+        // 1.2.0: 仅第 3 档经典 Dock 使用；邻项按距离让位 10 / 4 / 1.5 DIP
+        int v = Settings.NormalizeHoverScale(hoverScale);
+        if (v != 3 || dist <= 0) return 0.0;
+        if (dist == 1) return DockShift1;
+        if (dist == 2) return DockShift2;
+        return DockShift3;
     }
 
     internal static double DockLiftOf(int hoverScale)
     {
-        // v288: 取消图标上浮（原 9/5 DIP 会让工作台瓦片顶部被 Border 裁切）
-        return 0.0;
+        int v = Settings.NormalizeHoverScale(hoverScale);
+        return v == 3 ? DockLift : 0.0;
     }
 
     internal static double RowPushOf(bool twoLine, int hoverScale)
     {
-        // v288: 列表行不再整行布局放大，也不推挤上下邻行
-        return 0.0;
+        int v = Settings.NormalizeHoverScale(hoverScale);
+        if (v != 3) return 0.0;
+        double baseH = twoLine ? 66.0 : 44.0;
+        return (RowHeightOf(twoLine, 3) - baseH) * 0.5;
     }
 
     static Panel FindDockPanel(FrameworkElement el)
@@ -920,12 +929,53 @@ sealed class HoverDockController
 
     void DockPlan(FrameworkElement card, int view, int scIdx)
     {
-        // v288: 悬停只做图标弹性跳动；不再挤压邻项、不再上浮。清掉旧动画目标即可。
-        foreach (KeyValuePair<FrameworkElement, DockAnim> kv in _dockAnims)
+        Panel pan = FindDockPanel(card);
+        if (pan == null || card == null) return;
+        Rect targetSlot;
+        if (!Slot(card, out targetSlot)) return;
+        bool row = view == ViewRow;
+        if (row)
         {
-            DockAnim old = kv.Value;
-            if (old != null) { old.TX = 0; old.TY = 0; }
+            bool twoLine = targetSlot.Height >= 84.0;
+            double push = RowPushOf(twoLine, scIdx);
+            int n = pan.Children.Count;
+            for (int i = 0; i < n; i++)
+            {
+                FrameworkElement fe = pan.Children[i] as FrameworkElement;
+                if (fe == null) continue;
+                if (ReferenceEquals(fe, card)) { DockSet(fe, 0, 0); continue; }
+                Rect sl;
+                if (!Slot(fe, out sl)) continue;
+                if (sl.Top < targetSlot.Top - 2.0) DockSet(fe, 0, -push);
+                else if (sl.Top > targetSlot.Top + 2.0) DockSet(fe, 0, push);
+                else DockSet(fe, 0, 0);
+            }
         }
+        else
+        {
+            List<FrameworkElement> peers = new List<FrameworkElement>();
+            int n = pan.Children.Count;
+            double tol = Math.Max(10.0, targetSlot.Height * 0.45);
+            for (int i = 0; i < n; i++)
+            {
+                FrameworkElement fe = pan.Children[i] as FrameworkElement;
+                if (fe == null) continue;
+                Rect sl;
+                if (!Slot(fe, out sl)) continue;
+                if (Math.Abs(sl.Top - targetSlot.Top) <= tol) peers.Add(fe);
+            }
+            int ti = peers.IndexOf(card);
+            if (ti < 0) return;
+            for (int i = 0; i < peers.Count; i++)
+            {
+                FrameworkElement fe = peers[i];
+                if (i == ti) { DockSet(fe, 0, 0); continue; }
+                double sh = DockShiftOf(scIdx, Math.Abs(i - ti));
+                DockSet(fe, i < ti ? -sh : sh, 0);
+            }
+            DockSet(card, 0, 0);
+        }
+        EnsureDockLoop();
     }
 
     void EnsureDockLoop()
@@ -1129,9 +1179,19 @@ sealed class HoverDockController
     {
         if (card == null) return;
         if (_h.HoverBlocked(view)) return;
-        if (SettingsValue() == 0)
+        int mode = SettingsValue();
+        if (mode == 1)
         {
             if (_card != null) ResetVisual(true);
+            return;
+        }
+        if (mode == 3)
+        {
+            // 1.2.0: 经典 Dock 档悬停即触发，不等停稳
+            if (ReferenceEquals(card, _card)) { CancelPending(); return; }
+            CancelPending();
+            if (_card != null) ResetVisual(true);
+            Enter(card, icon, view);
             return;
         }
         if (ReferenceEquals(card, _card)) { CancelPending(); return; }
@@ -1164,7 +1224,7 @@ sealed class HoverDockController
         FrameworkElement icon = _pendingIcon;
         int view = _pendingView;
         CancelPending();
-        if (_h.HoverBlocked(view) || SettingsValue() == 0) return;
+        if (_h.HoverBlocked(view) || SettingsValue() != 2) return;
         try { if (!card.IsMouseOver) return; } catch (Exception __ex) { Log.Swallow(__ex); return; }
         Enter(card, icon, view);
     }
@@ -1199,9 +1259,8 @@ sealed class HoverDockController
         if (card == null) return;
         if (ReferenceEquals(card, _card)) return;
         if (_h.HoverBlocked(view)) return;
-        // v132: 只放大、不挤压邻项；悬停放大=关闭（0）时整项不启用
         int scIdx = SettingsValue();
-        if (scIdx == 0)
+        if (scIdx == 1)
         {
             if (_card != null) ResetVisual(true);
             return;
@@ -1213,21 +1272,39 @@ sealed class HoverDockController
     void Activate(FrameworkElement card, FrameworkElement icon, int view)
     {
         int scIdx = SettingsValue();
-        double scale = ScaleForView(view, scIdx);
-        double lift = LiftForView(view, scIdx);
-        if (card == null || scIdx == 0) { ResetVisual(false); return; }
+        if (card == null || scIdx == 1) { ResetVisual(false); return; }
         _card = card;
         _icon = icon;
         _view = view;
+        _mode = scIdx;
         _key = card.Tag as string;
-        _scale = scale;
-        // v292: 只动图标本身（不铺底色、不放大行布局、不推挤邻项）——停稳后 170ms ease-out 到 1.10×/-4 DIP 并停住
-        if (RowSkinModeOf(card) != 0 || RowSkinProgressOf(card) > 0.0005)
+        if (scIdx == 3)
         {
-            RemoveRowAnim(card);
-            ApplyRowSkinAt(card, 0, 0.0);
+            if (view == ViewRow)
+            {
+                // 经典 Dock：单双行整行布局微涨 1.16×，上下邻行让位
+                _scale = RowScale;
+                StartRowAnim(card, scIdx, RowSkinProgressOf(card), 1.0, RowInMs);
+            }
+            else
+            {
+                _scale = DockScale;
+                IconEnter(icon, DockScale, DockLift, DockInMs);
+                DockPlan(card, view, scIdx);
+            }
+            if (view == ViewRow) DockPlan(card, view, scIdx);
         }
-        IconEnter(icon, scale, lift, LiftInMs);
+        else
+        {
+            // 第 2 档：停稳后只轻抬图标 1.10× / 4 DIP（不铺底色、不放大行布局、不推挤邻项）
+            _scale = Scale;
+            if (RowSkinModeOf(card) != 0 || RowSkinProgressOf(card) > 0.0005)
+            {
+                RemoveRowAnim(card);
+                ApplyRowSkinAt(card, 0, 0.0);
+            }
+            IconEnter(icon, Scale, LiftStd, LiftInMs);
+        }
         try { Panel.SetZIndex(card, 10); } catch (Exception __ex) { Log.Swallow(__ex); }
     }
 
@@ -1242,16 +1319,25 @@ sealed class HoverDockController
         FrameworkElement card = _card;
         FrameworkElement icon = _icon;
         int view = _view;
-        int ms = animate ? OutMs : 0;
+        int mode = _mode;
+        int ms = animate ? (mode == 3 ? (view == ViewRow ? RowOutMs : DockOutMs) : OutMs) : 0;
         DockReset(true);
-        if (view == ViewRow && card != null && RowSkinProgressOf(card) > 0.0005)
+        if (mode == 3 && view == ViewRow && card != null)
+        {
+            double pr = RowSkinProgressOf(card);
+            int skinMode = RowSkinModeOf(card);
+            if (skinMode == 0) skinMode = 3;
+            RemoveRowAnim(card);
+            if (animate && Fx.Dur(ms) > 0 && pr > 0.0005) StartRowAnim(card, skinMode, pr, 0.0, ms);
+            else ApplyRowSkinAt(card, 0, 0.0);
+        }
+        else if (view == ViewRow && card != null && RowSkinProgressOf(card) > 0.0005)
         {
             RemoveRowAnim(card);
             ApplyRowSkinAt(card, 0, 0.0);
         }
-        if (icon != null)
+        if (icon != null && !(mode == 3 && view == ViewRow))
         {
-            // v292: 从当前实际缩放/位移接管，140ms ease-in-out 回落 1.0/0；立即取消时硬复位
             StartIconExit(icon, ms);
         }
         if (card != null)
@@ -1262,6 +1348,7 @@ sealed class HoverDockController
         _icon = null;
         _key = null;
         _view = 0;
+        _mode = 0;
         _scale = Scale;
     }
 
@@ -1348,9 +1435,11 @@ sealed class HoverDockController
     // v132: 按视图算生效计划——放大档位对网格/单行/双行/紧凑/工作台全部生效；位移恒 0
     internal static void ViewPlanProbe(int view, int hoverScale, out double iconScale, out double shift)
     {
-        // v292: 所有视图统一 1.10/1.06/1.0，邻项无任何位移
-        iconScale = ScaleForView(view, hoverScale);
-        shift = 0.0;
+        // 1.2.0: 第 3 档恢复经典 Dock——网格/工作台 1.26/紧凑 1.26，列表行走整行 1.16；第 2 档停稳轻抬 1.10
+        int v = Settings.NormalizeHoverScale(hoverScale);
+        bool row = view == ViewRow;
+        iconScale = v == 3 && row ? RowScale : ScaleForView(view, v);
+        shift = v == 3 ? (row ? RowPushOf(false, v) : DockShiftOf(v, 1)) : 0.0;
     }
 
     // v118: 列表行目标解析 + 放大/还原 + 全部视图启用（自检探针）
@@ -1385,22 +1474,22 @@ sealed class HoverDockController
             card.Margin = new Thickness(2, vm, 2, vm);
         };
         SetRowSkin(card, skin);
+        ApplyRowSkin(card, 3);
+        double w3 = card.Width;
+        double h3 = card.Height;
         ApplyRowSkin(card, 2);
         double w2 = card.Width;
-        double h2 = card.Height;
-        ApplyRowSkin(card, 1);
-        double w1 = card.Width;
         ApplyRowSkin(card, 0);
         resetLevel = lastLevel;
-        transformUnset = FindScale(card) == null && h2 > 44.0 && card.Height < h2;
+        transformUnset = FindScale(card) == null && h3 > 44.0 && card.Height < h3;
         effectUnset = card.Effect == null;
-        skinApplied = w2 > w1 && w1 > RowBaseWidth && resetLevel == 0 && RowSkinLevelOf(card) == 0;
-        widthStd = RowWidthOf(2);
-        widthLight = RowWidthOf(1);
-        fontStd = RowFontNameOf(2);
-        fontLight = RowFontNameOf(1);
-        iconStd = RowIconSizeOf(2);
-        iconLight = RowIconSizeOf(1);
+        skinApplied = w3 > w2 && w2 <= RowBaseWidth + 0.01 && resetLevel == 0 && RowSkinLevelOf(card) == 0;
+        widthStd = RowWidthOf(3);
+        widthLight = RowWidthOf(2);
+        fontStd = RowFontNameOf(3);
+        fontLight = RowFontNameOf(2);
+        iconStd = RowIconSizeOf(3);
+        iconLight = RowIconSizeOf(2);
     }
 
     // v235: 平滑布局放大探针——半程进度值（线性插值在 0.5 处：宽 391.4 / 字号 12.375 / 图标 23 / 列 46 / 高 46）
@@ -1416,12 +1505,12 @@ sealed class HoverDockController
             card.Margin = new Thickness(2, Math.Max(0.0, vm), 2, Math.Max(0.0, vm));
         };
         SetRowSkin(card, skin);
-        ApplyRowSkinAt(card, 2, 0.5);
+        ApplyRowSkinAt(card, 3, 0.5);
         midWidth = card.Width;
         midHeight = card.Height;
-        midFont = RowFontNameAt(2, 0.5);
-        midIcon = RowIconSizeAt(2, 0.5);
-        midCol = RowIconColAt(2, 0.5);
+        midFont = RowFontNameAt(3, 0.5);
+        midIcon = RowIconSizeAt(3, 0.5);
+        midCol = RowIconColAt(3, 0.5);
         easedHalf = EaseOut(0.5);
         ApplyRowSkinAt(card, 0, 0.0);
     }

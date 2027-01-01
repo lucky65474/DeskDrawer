@@ -74,6 +74,7 @@ static class ThemePacks
             catch (Exception ex) { Log.Write("theme fail " + name + ": " + ex.Message); continue; }
             r.Dir = dir;
             if (_raw.ContainsKey(r.Id)) { Log.Write("theme warn duplicate id " + r.Id + " (" + name + ")"); continue; }
+            if (ThemeManager.FindBuiltin(r.Id) != null) { Log.Write("theme skip builtin-shadow " + r.Id + " (" + name + ")"); continue; }
             _raw[r.Id] = r;
         }
         List<string> ids = new List<string>(_raw.Keys);
@@ -136,7 +137,7 @@ static class ThemePacks
             if (idj == null || idj.Kind != 3) { err = "id missing"; return false; }
             string sid = idj.S.Trim();
             if (!IdRx.IsMatch(sid)) { err = "id must match [a-z0-9][a-z0-9_-]{1,31}: " + sid; return false; }
-            if (sid == "fluent" || sid == "graphite" || sid == "paper") { err = "id is reserved: " + sid; return false; }
+            if (ThemeManager.FindBuiltin(sid) != null) { err = "id is reserved: " + sid; return false; }
             r.Id = sid;
             id = sid;
             JVal nj = j.Get("name");

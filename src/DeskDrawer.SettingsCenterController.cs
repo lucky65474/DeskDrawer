@@ -424,7 +424,7 @@ sealed class SettingsCenterController
     void BuildAppearanceSection(Settings s)
     {
         StackPanel gTheme = AddGroup("主题与外观");
-        gTheme.Children.Add(NavRow("\uE790", "主题中心", "切换内置主题（7 套），或导入 .ddtheme 主题包", delegate
+        gTheme.Children.Add(NavRow("\uE790", "主题中心", "切换内置主题（8 套），或导入 .ddtheme 主题包", delegate
         {
             Close();
             _h.OpenThemeCenter();
@@ -480,11 +480,11 @@ sealed class SettingsCenterController
             _h.ApplyPointerSettings();
             RebuildList();
         }));
-        gLook.Children.Add(SegRow("悬停放大", "关闭=不启用悬停效果；轻微=1.15×；标准=1.26×（默认）。悬停卡片时只放大图标/缩略图，立即生效。", new string[] { "关闭", "轻微", "标准" }, Settings.NormalizeHoverScale(s.HoverScale), delegate(int mode)
+        gLook.Children.Add(SegRow("图标悬停效果", "1 档 静态：悬停无变化；2 档 停稳轻抬：指针停稳后图标轻抬 1.10× / 上浮 4 DIP（默认）；3 档 经典 Dock：恢复 1.1.7 的放大 1.26×、上浮 9 DIP 与邻项让位。立即生效。", new string[] { "静态", "停稳轻抬", "经典 Dock" }, Settings.NormalizeHoverScale(s.HoverScale) - 1, delegate(int mode)
         {
             Settings cur = _h.Settings;
             if (cur == null) return;
-            cur.HoverScale = Settings.NormalizeHoverScale(mode);
+            cur.HoverScale = Settings.NormalizeHoverScale(mode + 1);
             cur.Save();
             Log.Write("setting hoverScale=" + cur.HoverScale);
             _h.HoverDockOnSettingChanged();
@@ -638,15 +638,15 @@ sealed class SettingsCenterController
     void BuildAboutSection(Settings s)
     {
         StackPanel gHelp = AddGroup("帮助");
-        gHelp.Children.Add(NavRow("\uE946", "新手向导", "重新运行引导：主题 · 材质与指针 · 收纳夹与自启动", delegate { Close(); _h.OpenOnboardingFromSettings(); }));
+        gHelp.Children.Add(NavRow("\uE946", "新手向导", "重新运行引导：主题 · 材质与指针 · 收纳盒位置 · 文件操作 · 搜索与工作台 · 快捷键、自启与更新", delegate { Close(); _h.OpenOnboardingFromSettings(); }));
 
         StackPanel gVersion = AddGroup("版本与数据");
         string themeName = "";
         try { themeName = ThemeManager.NameOf(ThemeManager.CurrentId); } catch (Exception __ex) { Log.Swallow(__ex); }
         gVersion.Children.Add(InfoRow("版本 " + Core.BuildTag + " · 主题 " + themeName, "DeskDrawer 桌面抽屉 —— 桌面文件收纳与整理"));
         if (!string.IsNullOrEmpty(s.ShelfPath))
-            gVersion.Children.Add(InfoRow("收纳夹", s.ShelfPath));
-        gVersion.Children.Add(NavRow("\uE8DE", "更换收纳夹位置", "迁移现有内容到新位置；已有同名项自动改名保留", delegate { Close(); _h.ChangeShelfLocationInteractive(); }));
+            gVersion.Children.Add(InfoRow("收纳盒位置（固定文件夹 " + ShelfNaming.FixedName + "）", s.ShelfPath));
+        gVersion.Children.Add(NavRow("\uE8DE", "整理收纳盒位置…", "选择父文件夹，在其下使用固定文件夹 " + ShelfNaming.FixedName + "；可勾选哪些现有内容迁移过去，同名项自动保留", delegate { Close(); _h.ChangeShelfLocationInteractive(); }));
 
         StackPanel gSponsor = AddGroup("支持 DeskDrawer");
         Border sponsorRow = RowBase();

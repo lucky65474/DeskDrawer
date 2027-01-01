@@ -1732,6 +1732,7 @@ interface IOpenDrawerHost
     void SetCanvasFilter(string scope, string cid);
     void TryAutoPlanPrompt();
     void TryAutoOnboarding();
+    void TryOfferShelfMigration();
     void UpdateAppBarReserve();
     void QaDropHint(string label);
     void CloseDrawer();
@@ -3651,6 +3652,7 @@ partial class DrawerWindow : IOnboardingHost, IOverlayHost, IMovePickerHost, IAc
     void IOpenDrawerHost.SetCanvasFilter(string scope, string cid) { SetCanvasFilter(scope, cid); }
     void IOpenDrawerHost.TryAutoPlanPrompt() { TryAutoPlanPrompt(); }
     void IOpenDrawerHost.TryAutoOnboarding() { TryAutoOnboarding(); }
+    void IOpenDrawerHost.TryOfferShelfMigration() { TryOfferShelfMigration(); }
     void IOpenDrawerHost.UpdateAppBarReserve() { UpdateAppBarReserve(); }
 void IOpenDrawerHost.QaDropHint(string label) { DropHint(label); Log.Write("qa drop hint " + label); }
     void IOpenDrawerHost.CloseDrawer() { CloseDrawer(); }

@@ -16,7 +16,8 @@ static class ShelfMigrator
 
     internal static bool Migrate(string oldPath, string newPath,
         Action<int, int, string> progress, Func<bool> cancelled,
-        out int moved, out int renamed, out string error, out bool rolledBack)
+        out int moved, out int renamed, out string error, out bool rolledBack,
+        HashSet<string> onlyNames = null)
     {
         moved = 0;
         renamed = 0;
@@ -37,9 +38,9 @@ static class ShelfMigrator
                 return true;
             if (File.Exists(newRoot)) { error = "新位置是一个文件，不是文件夹"; return false; }
             if (File.Exists(oldRoot)) { error = "旧的收纳夹路径是一个文件，不是文件夹"; return false; }
-            if (IsNested(oldRoot, newRoot))
+            if (IsSameOrAncestor(newRoot, oldRoot) || IsSameOrAncestor(oldRoot, newRoot))
             {
-                error = "新位置不能位于旧收纳夹内部，也不能包含旧收纳夹";
+                error = "新收纳盒不能包含旧收纳夹，也不能与旧收纳夹相同";
                 return false;
             }
             if (Directory.Exists(oldRoot))
@@ -64,8 +65,8 @@ static class ShelfMigrator
                 return true;
             }
 
-            int total = CountFiles(oldRoot);
-            Log.Write("shelf migrate start old=" + oldRoot + " new=" + newRoot + " files=" + total + " new-root-created=" + (createdRoot ? "1" : "0"));
+            int total = CountFiles(oldRoot, onlyNames, newRoot);
+            Log.Write("shelf migrate start old=" + oldRoot + " new=" + newRoot + " files=" + total + " selected=" + (onlyNames == null ? "all" : onlyNames.Count.ToString()) + " new-root-created=" + (createdRoot ? "1" : "0"));
             List<string> createdDirs = new List<string>();
             if (createdRoot) createdDirs.Add(newRoot);
             List<MovedFile> done = new List<MovedFile>();
@@ -73,7 +74,7 @@ static class ShelfMigrator
 
             try
             {
-                MoveContents(oldRoot, newRoot, done, createdDirs, ref moved, ref renamed, ref index, total, progress, cancelled);
+                MoveContents(oldRoot, newRoot, done, createdDirs, ref moved, ref renamed, ref index, total, progress, cancelled, true, onlyNames, newRoot);
             }
             catch (OperationCanceledException)
             {
@@ -99,7 +100,11 @@ static class ShelfMigrator
             {
                 if (Directory.Exists(oldRoot))
                 {
-                    if (CountFiles(oldRoot) == 0) Directory.Delete(oldRoot, true);
+                    string rootOfOld = null;
+                    try { rootOfOld = Path.GetPathRoot(oldRoot); } catch { }
+                    if (rootOfOld != null && string.Equals(oldRoot.TrimEnd('\\'), rootOfOld.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+                        Log.Write("shelf migrate keep root " + oldRoot);
+                    else if (CountFiles(oldRoot, null, newRoot) == 0) Directory.Delete(oldRoot, true);
                     else Log.Write("shelf migrate warn old-root-not-empty " + oldRoot);
                 }
             }
@@ -118,7 +123,8 @@ static class ShelfMigrator
 
     static void MoveContents(string srcDir, string dstDir, List<MovedFile> done, List<string> createdDirs,
         ref int moved, ref int renamed, ref int index, int total,
-        Action<int, int, string> progress, Func<bool> cancelled)
+        Action<int, int, string> progress, Func<bool> cancelled,
+        bool topLevel, HashSet<string> onlyNames, string skipRoot)
     {
         FileSystemInfo[] entries;
         try { entries = new DirectoryInfo(srcDir).GetFileSystemInfos(); }
@@ -129,6 +135,12 @@ static class ShelfMigrator
         {
             if (cancelled != null && cancelled()) throw new OperationCanceledException();
             FileSystemInfo e = entries[i];
+            if (topLevel && onlyNames != null && !onlyNames.Contains(e.Name)) continue;
+            if (!string.IsNullOrEmpty(skipRoot) && (IsSameOrAncestor(e.FullName, skipRoot) || IsSameOrAncestor(skipRoot, e.FullName)))
+            {
+                Log.Write("shelf migrate skip target-path " + e.FullName);
+                continue;
+            }
             try
             {
                 if ((e.Attributes & FileAttributes.ReparsePoint) != 0)
@@ -147,7 +159,7 @@ static class ShelfMigrator
                         Directory.CreateDirectory(targetDir);
                         createdDirs.Add(targetDir);
                     }
-                    MoveContents(e.FullName, targetDir, done, createdDirs, ref moved, ref renamed, ref index, total, progress, cancelled);
+                    MoveContents(e.FullName, targetDir, done, createdDirs, ref moved, ref renamed, ref index, total, progress, cancelled, false, null, null);
                 }
                 else
                 {
@@ -299,8 +311,23 @@ static class ShelfMigrator
         return null;
     }
 
-    static int CountFiles(string root)
+    static int CountFiles(string root, HashSet<string> onlyNames, string skipRoot)
     {
+        if (!Directory.Exists(root)) return 0;
+        if (onlyNames != null || !string.IsNullOrEmpty(skipRoot))
+        {
+            int top = 0;
+            FileSystemInfo[] entries = new DirectoryInfo(root).GetFileSystemInfos();
+            for (int i = 0; i < entries.Length; i++)
+            {
+                FileSystemInfo e = entries[i];
+                if (onlyNames != null && !onlyNames.Contains(e.Name)) continue;
+                if (!string.IsNullOrEmpty(skipRoot) && (IsSameOrAncestor(e.FullName, skipRoot) || IsSameOrAncestor(skipRoot, e.FullName))) continue;
+                if (e is DirectoryInfo) top += CountFiles(e.FullName, null, null);
+                else top++;
+            }
+            return top;
+        }
         int n = 0;
         Stack<string> stack = new Stack<string>();
         stack.Push(root);
@@ -321,10 +348,10 @@ static class ShelfMigrator
         return full;
     }
 
-    static bool IsNested(string a, string b)
+    static bool IsSameOrAncestor(string a, string b)
     {
         string aa = a.TrimEnd('\\') + "\\";
         string bb = b.TrimEnd('\\') + "\\";
-        return aa.StartsWith(bb, StringComparison.OrdinalIgnoreCase) || bb.StartsWith(aa, StringComparison.OrdinalIgnoreCase);
+        return bb.StartsWith(aa, StringComparison.OrdinalIgnoreCase);
     }
 }

@@ -154,9 +154,10 @@ sealed class PointerGlowLayer
         bool active = _inside && unchecked(now - _lastMove) < 1800;
         double targetOp = _inside ? (_level >= 2 ? 0.95 : 0.72) * (active ? 1.0 : 0.48) : 0.0;
         _opacity += (targetOp - _opacity) * 0.26;
-        double k = active ? 0.62 : 0.45;
-        _cur.X += (_target.X - _cur.X) * k;
-        _cur.Y += (_target.Y - _cur.Y) * k;
+        // v294: first entry snapped above (handled at OnMove/Tick), afterwards a fixed
+        // 0.33 per-tick ease catches up in ~4-5 frames without teleporting.
+        _cur.X += (_target.X - _cur.X) * 0.33;
+        _cur.Y += (_target.Y - _cur.Y) * 0.33;
         double radius = _level >= 2 ? 150.0 : 110.0;
         _halo.Width = radius * 2.0;
         _halo.Height = radius * 2.0;

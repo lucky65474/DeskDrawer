@@ -471,7 +471,7 @@ static partial class PropTest
         });
 
         // ---- hover row metrics ----
-        Add<PropPair<int, PropPair<int, int>>>("P-HOVER-001", "row hover metrics monotonic and anchored", Pair(Int(0, 1), Pair(Int(0, 2), Int(0, 100))), delegate(PropPair<int, PropPair<int, int>> p)
+        Add<PropPair<int, PropPair<int, int>>>("P-HOVER-001", "row hover metrics monotonic and anchored", Pair(Int(0, 1), Pair(Int(0, 3), Int(0, 100))), delegate(PropPair<int, PropPair<int, int>> p)
         {
             bool twoLine = p.First == 1;
             int hs = p.Second.First;
@@ -479,17 +479,20 @@ static partial class PropTest
             double w0 = HoverDockController.RowWidthOf(0);
             double w1 = HoverDockController.RowWidthOf(1);
             double w2 = HoverDockController.RowWidthOf(2);
-            if (Math.Abs(w0 - 380.0) > 1e-9 || !(w1 > w0) || !(w2 > w1)) throw new Exception("RowWidthOf anchors wrong");
+            double w3 = HoverDockController.RowWidthOf(3);
+            if (Math.Abs(w0 - 380.0) > 1e-9 || Math.Abs(w1 - 380.0) > 1e-9 || Math.Abs(w2 - 380.0) > 1e-9 || !(w3 > 380.0)) throw new Exception("RowWidthOf anchors wrong");
             double h0 = HoverDockController.RowHeightOf(twoLine, 0);
             double h2 = HoverDockController.RowHeightOf(twoLine, 2);
-            if (Math.Abs(h0 - (twoLine ? 66.0 : 44.0)) > 1e-9 || Math.Abs((h2 - h0) - (twoLine ? 14.0 : 12.0)) > 1e-9) throw new Exception("RowHeightOf anchors wrong");
+            double h3 = HoverDockController.RowHeightOf(twoLine, 3);
+            if (Math.Abs(h0 - (twoLine ? 66.0 : 44.0)) > 1e-9 || Math.Abs(h2 - h0) > 1e-9 || Math.Abs((h3 - h0) - (twoLine ? 14.0 : 12.0)) > 1e-9) throw new Exception("RowHeightOf anchors wrong");
             double w = HoverDockController.RowWidthOf(hs);
             double mid = HoverDockController.RowWidthAt(hs, t);
             if (mid < 380.0 - 1e-9 || mid > w * 1.05 + 1e-9) throw new Exception("RowWidthAt out of bounds hs=" + hs + " t=" + t + " mid=" + mid);
             if (Math.Abs(HoverDockController.RowWidthAt(hs, 0.0) - 380.0) > 1e-9) throw new Exception("RowWidthAt start not base");
             if (Math.Abs(HoverDockController.RowWidthAt(hs, 1.0) - w) > 1e-9) throw new Exception("RowWidthAt end not target");
             if (Math.Abs(HoverDockController.RowIconSizeAt(hs, 1.0) - HoverDockController.RowIconSizeOf(hs)) > 1e-9) throw new Exception("RowIconSizeAt end not target");
-            if (hs == 0 && Math.Abs(mid - 380.0) > 1e-9) throw new Exception("hoverScale=0 must stay 380");
+            if (hs <= 2 && Math.Abs(mid - 380.0) > 1e-9) throw new Exception("hoverScale<=2 must stay 380");
+            if (hs == 3 && !(mid >= 380.0 - 1e-9 && mid <= w + 1e-9)) throw new Exception("hoverScale=3 mid out of range");
             double e = HoverDockController.EaseInOut(t);
             double er = HoverDockController.EaseInOut(1.0 - t);
             if (Math.Abs(e + er - 1.0) > 1e-9) throw new Exception("EaseInOut not symmetric");

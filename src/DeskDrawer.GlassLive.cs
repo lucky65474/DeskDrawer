@@ -654,6 +654,18 @@ sealed class GlassLive
         return baseStr * (active ? 1.0 : 0.35);
     }
 
+    // v294: smoothing factor for the halo pointer. dt in seconds; 1-exp(-dt/45ms),
+    // clamped to 0.25..0.70 so it never freezes and never teleports.
+    internal static double PointerAlpha(double dt)
+    {
+        if (double.IsNaN(dt) || dt < 0.008) dt = 0.008;
+        if (dt > 0.1) dt = 0.1;
+        double k = 1.0 - Math.Exp(-dt / 0.045);
+        if (k < 0.25) k = 0.25;
+        if (k > 0.70) k = 0.70;
+        return k;
+    }
+
     void UpdatePointer(RECT r, int w, int h)
     {
         long now = Environment.TickCount;
@@ -685,19 +697,24 @@ sealed class GlassLive
         }
         if (inside)
         {
-            if (!_ptrSet)
+            // v294: frame-rate independent easing — fixed time constant 45ms, clamped so a
+            // slow frame never snaps (k<=0.70) and a fast frame still advances (k>=0.25).
+            if (_ptrSet)
             {
-                _ptrX = lx; _ptrY = ly; _ptrSet = true; _ptrLastMove = now;
+                double dx = lx - _ptrX, dy = ly - _ptrY;
+                double k = PointerAlpha(dt);
+                if (force || dx * dx + dy * dy > 2.25) _ptrLastMove = now;
+                _ptrX += dx * k; _ptrY += dy * k;
             }
             else
             {
-                double dx = lx - _ptrX, dy = ly - _ptrY;
-                if (force || Math.Sqrt(dx * dx + dy * dy) > 1.5) _ptrLastMove = now;
-                double k = Math.Min(1.0, dt * 20.0);
-                if (k < 0.55) k = 0.55;
-                _ptrX += dx * k;
-                _ptrY += dy * k;
+                _ptrSet = true; _ptrLastMove = now;
+                _ptrX = lx; _ptrY = ly;
             }
+        }
+        else
+        {
+            _ptrSet = false;
         }
         int lvl = 1;
         if (PointerLevelOf != null) { try { lvl = PointerLevelOf(); } catch (Exception) { lvl = 1; } }

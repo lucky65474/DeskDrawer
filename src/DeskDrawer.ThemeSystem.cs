@@ -240,6 +240,25 @@ static class ThemeManager
             "#FBF3F6", "#E6FFFFFF", "#80FFFFFF", "#12B94A6F",
             "#177C9CFF", "#17F0A35E", "#1759C3A1", "#17A78BFA"
         }, 12, 8, 8, 16, 0.96, "#24161C", 0.28);
+        // 1.2.0: Ocean 海雾 promoted from the personal theme pack to a built-in theme.
+        AddBuiltin("ocean", "Ocean 海雾", false, new string[]
+        {
+            "#0A0F18", "#0D141F", "#141C28", "#13FFFFFF",
+            "#F4F7FC", "#C6D1E2", "#9AABC4",
+            "#5AD1D6", "#6FDDE0", "#06181A",
+            "#123236", "#172D32", "#0EFFFFFF", "#4ADE80", "#FF909B",
+            "#101823", "#141C28", "#FA18212F", "#0C121C", "#730A0F18",
+            "#385AD1D6", "#0EFFFFFF", "#16FFFFFF", "#13FFFFFF", "#21FFFFFF",
+            "#737F90A9", "#6FDDA6", "#F1BE74", "#1FFF909B", "#6FDDE0",
+            "#0E1218", "#E6FFFFFF", "#14FFFFFF", "#1A5AD1D6",
+            "#1F5AD1D6", "#1FF0A35E", "#1F59C3A1", "#1FA78BFA"
+        }, 16, 8, 8, 16, 0.94, "#0B0E13", 0.45);
+        ThemeSpec oceanSpec = FindBuiltin("ocean");
+        if (oceanSpec != null)
+        {
+            oceanSpec.BgFrom = "#14282C"; oceanSpec.BgTo = "#0B0E13"; oceanSpec.BgAngle = 180;
+            if (oceanSpec.Categories != null) oceanSpec.Categories["report"] = "#5AD1D6";
+        }
         Current = FindBuiltin("graphite");
     }
 

@@ -60,10 +60,11 @@ partial class DrawerWindow
     {
         chosen = null;
         if (_app == null || _app.S == null) return false;
-        string p = W.PickFolder(new WindowInteropHelper(this).Handle, "选择收纳夹", _app.S.ShelfPath);
+        string p = W.PickFolder(new WindowInteropHelper(this).Handle, "选择放置收纳盒的父文件夹", ShelfNaming.ParentOf(_app.S.ShelfPath));
         if (string.IsNullOrEmpty(p)) return false;
-        chosen = p;
-        Log.Write("onboarding shelf chosen " + p);
+        chosen = ShelfNaming.Combine(p);
+        if (string.IsNullOrEmpty(chosen)) return false;
+        Log.Write("onboarding shelf chosen " + p + " -> " + chosen);
         return true;
     }
 
@@ -82,6 +83,8 @@ partial class DrawerWindow
     {
         if (_app == null || _app.S == null) return;
         _app.S.OnboardingDone = true;
+        if (!ShelfMovePlan.IsFixedShelfPath(_app.S.ShelfPath ?? ""))
+            _app.S.ShelfOfferFor = ShelfPathNorm(_app.S.ShelfPath ?? "");
         _app.S.Save();
         if (applyAutostart)
         {

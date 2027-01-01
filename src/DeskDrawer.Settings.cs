@@ -32,6 +32,7 @@ class Settings
     public bool AutoStart = true;
     public string ShelfPath = "";
     public bool MovedShelf = false;
+    public string ShelfOfferFor = "";
     public bool PinOpen = false;     // 抽屉常开（默认一直展开，全屏游戏时自动让位）
     // v84b「鼠标离开就收」的判定参数：不是一离开就收，而是按光标离窗口多远分档 + 连续在外时长
     public bool AutoCollapse = true; // 总开关：关掉后只有切窗口 / Esc 才会收
@@ -64,7 +65,7 @@ class Settings
     // v116-hover-clean: 悬停放大 0 关 / 1 轻微 1.15× / 2 标准 1.26×（默认标准）
     // v132-wb-foundation: 挤压邻项（hoverPush）已彻底删除——旧 ini 的 hoverPush 行忽略且不再回写
     public int HoverScale = 2;
-    public static int NormalizeHoverScale(int v) { return v < 0 ? 0 : (v > 2 ? 2 : v); }
+    public static int NormalizeHoverScale(int v) { return v < 1 ? 1 : (v > 3 ? 3 : v); }
     // v121 B3: 标准抽屉宽度三档 460/520/600（默认 520，ini 键 drawerWidth）
     public int DrawerWidth = 520;
     public static int NormalizeDrawerWidth(int v) { return v == 460 ? 460 : (v == 600 ? 600 : 520); }
@@ -253,8 +254,9 @@ class Settings
                     {
                         case "hideIcons": s.HideIcons = (v == "1"); break;
                         case "autoStart": s.AutoStart = (v == "1"); break;
-                        case "shelf": s.ShelfPath = v; break;
-                        case "movedShelf": s.MovedShelf = (v == "1"); break;
+            case "shelf": s.ShelfPath = v; break;
+            case "movedShelf": s.MovedShelf = (v == "1"); break;
+            case "shelfOfferFor": s.ShelfOfferFor = v; break;
                         case "pinOpen": s.PinOpen = (v == "1"); break;
                         case "taskbarTint": s.TaskbarTint = v; break;
                         case "fullscreenExempt": s.FullscreenExempt = v; break;
@@ -264,12 +266,12 @@ class Settings
                         case "thumbnails": s.Thumbnails = (v == "1" || v.ToLowerInvariant() == "true"); break;
                         case "autoCollapse": s.AutoCollapse = (v == "1" || v.ToLowerInvariant() == "true"); break;
                         case "reduceMotion": s.ReduceMotion = (v == "1" || v.ToLowerInvariant() == "true"); break;
-                        case "hoverScale":
-                            {
-                                int hs;
-                                if (int.TryParse(v, out hs)) s.HoverScale = NormalizeHoverScale(hs);
-                                break;
-                            }
+            case "hoverScale":
+            {
+                int hs;
+                if (int.TryParse(v, out hs)) s.HoverScale = NormalizeHoverScale(hs <= 1 ? 1 : hs);
+                break;
+            }
                         case "autoPlanPrompt": s.AutoPlanPrompt = (v == "1" || v.ToLowerInvariant() == "true"); break;
                         case "onboardingDone": s.OnboardingDone = (v == "1" || v.ToLowerInvariant() == "true"); break;
                         case "autoOpenNewFile": s.AutoOpenNewFile = (v == "1" || v.ToLowerInvariant() == "true"); break;
@@ -432,8 +434,8 @@ class Settings
         {
             string dd = Environment.GetEnvironmentVariable("DESKDRAWER_DATA_DIR");
             s.ShelfPath = !string.IsNullOrEmpty(dd)
-                ? Path.Combine(dd, "shelf-root")
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "DesktopShelf");
+                ? ShelfNaming.Combine(dd)
+                : ShelfNaming.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
         }
         return s;
     }
@@ -454,8 +456,9 @@ class Settings
             List<string> lines = new List<string>();
             lines.Add("hideIcons=" + (HideIcons ? "1" : "0"));
             lines.Add("autoStart=" + (AutoStart ? "1" : "0"));
-            lines.Add("shelf=" + ShelfPath);
-            lines.Add("movedShelf=" + (MovedShelf ? "1" : "0"));
+        lines.Add("shelf=" + ShelfPath);
+        lines.Add("movedShelf=" + (MovedShelf ? "1" : "0"));
+        lines.Add("shelfOfferFor=" + ShelfOfferFor);
             lines.Add("pinOpen=" + (PinOpen ? "1" : "0"));
             lines.Add("taskbarTint=" + TaskbarTint);
             lines.Add("fullscreenExempt=" + FullscreenExempt);

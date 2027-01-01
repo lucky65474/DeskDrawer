@@ -9,8 +9,9 @@ using System.Windows.Media;
 // Overlay controller in L4; only talks to the shell through IOnboardingHost.
 sealed class OnboardingController
 {
-    public const int StepCount = 4;
-    internal static readonly string[] StepTitles = new string[] { "欢迎", "主题", "材质与指针", "收纳与启动" };
+    public const int StepCount = 6;
+    internal static readonly string[] StepTitles = new string[] { "欢迎", "主题", "材质与鼠标", "收纳盒位置", "文件操作", "效率与启动" };
+    internal static readonly string[] StepShort = new string[] { "欢迎", "主题", "材质", "收纳", "文件", "启动" };
 
     readonly IOnboardingHost _h;
     Grid _root;
@@ -30,6 +31,8 @@ sealed class OnboardingController
         if (s == null) return;
         if (_root != null) { try { _h.RemoveOverlayAnimated(_root); } catch (Exception __ex) { Log.Swallow(__ex); } _root = null; }
         _step = 0;
+        // 开发验收钩子：DESKDRAWER_ONBOARDING_STEP=0..5 直接打开指定步骤（默认零行为）
+        try { string qs = Environment.GetEnvironmentVariable("DESKDRAWER_ONBOARDING_STEP"); int qv; if (!string.IsNullOrEmpty(qs) && int.TryParse(qs, out qv)) { if (qv < 0) qv = 0; if (qv >= StepCount) qv = StepCount - 1; _step = qv; } } catch (Exception) { }
         _theme = string.IsNullOrEmpty(s.ThemeId) ? "graphite" : ThemeManager.Normalize(s.ThemeId);
         _material = string.IsNullOrEmpty(s.Material) ? "glass" : Settings.NormalizeMaterial(s.Material);
         _pointer = s.PointerFx < 0 ? 0 : (s.PointerFx > 2 ? 2 : s.PointerFx);
@@ -102,7 +105,7 @@ sealed class OnboardingController
         head.Margin = new Thickness(22, 16, 14, 0);
         StackPanel hl = new StackPanel();
         hl.Children.Add(Ui.Txt("新手向导", Ui.FsTitle, UiTheme.Text1, FontWeights.Bold));
-        hl.Children.Add(Ui.Txt("只挑选外观与默认收纳夹 · 不移动任何文件", Ui.FsLabel, UiTheme.Text2, FontWeights.Normal));
+        hl.Children.Add(Ui.Txt("外观、收纳盒位置与常用功能速览 · 每一步都可以跳过", Ui.FsLabel, UiTheme.Text2, FontWeights.Normal));
         head.Children.Add(hl);
         Border closeBtn = _h.TcIconButton("\uE711", "关闭（之后可在 设置 › 关于 里重新运行）", Skip);
         closeBtn.HorizontalAlignment = HorizontalAlignment.Right;
@@ -125,7 +128,7 @@ sealed class OnboardingController
             pill.Background = active ? UiTheme.AccentTint : UiTheme.HoverBg;
             pill.BorderBrush = active ? UiTheme.Accent : Brushes.Transparent;
             pill.BorderThickness = new Thickness(1);
-            pill.Child = Ui.Txt((i + 1) + " " + StepTitles[i], Ui.FsCaption, active ? UiTheme.AccentText : UiTheme.Text2, active ? FontWeights.Bold : FontWeights.Normal);
+            pill.Child = Ui.Txt((i + 1) + " " + StepShort[i], Ui.FsCaption, active ? UiTheme.AccentText : UiTheme.Text2, active ? FontWeights.Bold : FontWeights.Normal);
             steps.Children.Add(pill);
         }
         Grid.SetRow(steps, 1);
@@ -145,7 +148,9 @@ sealed class OnboardingController
             case 0: BuildWelcome(body); break;
             case 1: BuildThemeStep(body); break;
             case 2: BuildMaterialStep(body); break;
-            default: BuildShelfStep(body); break;
+            case 3: BuildShelfStep(body); break;
+            case 4: BuildFileOpsStep(body); break;
+            default: BuildEfficiencyStep(body); break;
         }
         sv.Content = body;
         Grid.SetRow(sv, 2);
@@ -230,11 +235,17 @@ sealed class OnboardingController
     void BuildWelcome(StackPanel p)
     {
         Title(p, "先把常用的几件事定下来。");
-        Paragraph(p, "四步 · 约 40 秒 · 每一步都可以跳过。所有选择之后都能在 设置 › 关于 里重新运行；更换收纳夹位置时会迁移该文件夹里的现有内容，除此之外向导不会移动、删除或重命名你的任何文件，也不会联网。", UiTheme.Text2);
+        Paragraph(p, "六步 · 约 60 秒 · 每一步都可以跳过。所有选择之后都能在 设置 里更改或重新运行向导；只有你确认迁移收纳盒内容时才会移动现有文件，向导本身不会删除或重命名你的文件，也不会联网。", UiTheme.Text2);
         Bullet(p, "1  欢迎", "看看 DeskDrawer 能做什么，以及这个向导会改哪些设置。");
-        Bullet(p, "2  主题", "三套配色里选一套顺眼的，点一下就能预览。");
-        Bullet(p, "3  材质与指针", "窗口是实底、轻玻璃还是实时玻璃；鼠标周围要不要光晕。");
-        Bullet(p, "4  收纳与启动", "文件默认放进哪个文件夹；登录 Windows 后是否自动准备拉手。");
+        Bullet(p, "2  主题", "多套配色里选一套顺眼的（含新的海雾主题），点一下就能预览。");
+        Bullet(p, "3  材质与鼠标", "窗口是实底、轻玻璃还是实时玻璃；鼠标周围要不要光晕。");
+        Bullet(p, "4  收纳盒位置", "只选父文件夹，实际使用其中固定名称的 DeskDrawer收纳盒；旧内容可勾选迁移。");
+        Bullet(p, "5  文件操作", "拖入文件、右键管理、压缩解压、多选与撤销一页看完。");
+#if DESKDRAWER_PUBLIC
+        Bullet(p, "6  效率与启动", "搜索筛选、画布、工作台、快捷键、开机自启与自动更新。");
+#else
+        Bullet(p, "6  效率与启动", "搜索筛选、画布、工作台、快捷键与开机自启。");
+#endif
         Paragraph(p, "随时点右上角 × 或「跳过」结束；已经做过的选择会保留，未选的保持当前默认。", UiTheme.Text3);
     }
 
@@ -302,6 +313,11 @@ sealed class OnboardingController
         if (string.Equals(id, "graphite", StringComparison.OrdinalIgnoreCase)) return "石墨 · 深色高级效率感";
         if (string.Equals(id, "fluent", StringComparison.OrdinalIgnoreCase)) return "Fluent · Windows 原生色";
         if (string.Equals(id, "paper", StringComparison.OrdinalIgnoreCase)) return "纸白 · 清爽浅色";
+        if (string.Equals(id, "ocean", StringComparison.OrdinalIgnoreCase)) return "海雾 · 青绿冷调渐变";
+        if (string.Equals(id, "obsidian", StringComparison.OrdinalIgnoreCase)) return "黑曜 · 深邃暗色";
+        if (string.Equals(id, "forest", StringComparison.OrdinalIgnoreCase)) return "森林 · 自然墨绿";
+        if (string.Equals(id, "glacier", StringComparison.OrdinalIgnoreCase)) return "冰川 · 清冷蓝白";
+        if (string.Equals(id, "sakura", StringComparison.OrdinalIgnoreCase)) return "樱粉 · 柔和暖粉";
         return "主题";
     }
 
@@ -421,8 +437,8 @@ sealed class OnboardingController
     void BuildShelfStep(StackPanel p)
     {
         Settings s = _h.Settings;
-        Title(p, "文件放哪，开机要不要准备好。");
-        Paragraph(p, "收纳页与整理默认使用这个文件夹（不存在时会自动创建）；更换位置时会自动迁移现有内容，目标里已有同名项会自动改名保留。", UiTheme.Text2);
+        Title(p, "收纳盒放在哪。");
+        Paragraph(p, "选择一个父文件夹，DeskDrawer 会在其中固定使用名为「DeskDrawer收纳盒」的文件夹（不存在时自动创建）。这样不会再把整个盘符或大目录误当成收纳范围。", UiTheme.Text2);
 
         Border box = new Border();
         box.Background = UiTheme.Surface;
@@ -435,7 +451,7 @@ sealed class OnboardingController
         bg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         bg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         StackPanel bp = new StackPanel();
-        bp.Children.Add(Ui.Txt("收纳夹位置", Ui.FsLabel, UiTheme.Text2, FontWeights.Normal));
+        bp.Children.Add(Ui.Txt("收纳盒实际位置（固定文件夹 " + ShelfNaming.FixedName + "）", Ui.FsLabel, UiTheme.Text2, FontWeights.Normal));
         TextBlock pt = Ui.Txt(string.IsNullOrEmpty(_shelf) ? "（未设置）" : _shelf, Ui.FsBodyS, UiTheme.Text1, FontWeights.Normal);
         pt.TextWrapping = TextWrapping.Wrap;
         bp.Children.Add(pt);
@@ -448,6 +464,54 @@ sealed class OnboardingController
         box.Child = bg;
         p.Children.Add(box);
 
+        Paragraph(p, "兼容旧版：如果原来的收纳位置里已有内容，更换位置时会弹出可勾选的迁移清单——默认全选；旧位置是盘符根目录等过宽目录时默认不勾选并提示，你可以只勾选要带走的内容，也可以点「暂不迁移」，之后在 设置 › 关于 里随时再迁移。目标里已有同名项会自动改名保留，失败会回滚。", UiTheme.Text3);
+
+        Paragraph(p, "登录后是否自动准备好右缘拉手、快捷键等，在下一步和 设置 › 行为 里继续调整。", UiTheme.Text3);
+    }
+
+    void BuildFileOpsStep(StackPanel p)
+    {
+        Title(p, "文件到手就用，不绕路。");
+        Paragraph(p, "抽屉平时收在屏幕右缘，把文件直接拖进来或点右缘拉手打开；所有文件操作都在本地完成。", UiTheme.Text2);
+        Bullet(p, "拖入与拖出", "从桌面、资源管理器或聊天窗口把文件拖进抽屉（当前页签/收纳盒），也可以把卡片拖出去放到桌面、文件夹或聊天窗口；按住 Ctrl 拖入默认复制。");
+        Bullet(p, "右键与动作条", "右键卡片或选中多项后使用底部动作条：打开、复制、剪切、粘贴、移动到…、复制到…、压缩为 ZIP/RAR/7Z、解压、重命名、删除、属性。");
+        Bullet(p, "压缩与解压", "压缩包右键可直接解压到当前文件夹或同名文件夹；压缩自动命名，重名自动加 (2)。");
+        Bullet(p, "撤销", "移动、复制、解压、压缩、重命名、删除到回收站等操作都可用 Ctrl+Z 撤销；最近操作也能在 设置 › 历史 里查看。");
+        Bullet(p, "画布分组", "在标准页或工作台把卡片拖到画布标签 / 画布上即可归类（只改变显示分组，不移动磁盘文件）；新建和管理画布在工作台进行。");
+    }
+
+    void BuildEfficiencyStep(StackPanel p)
+    {
+        Title(p, "找得快，开得顺。");
+        Paragraph(p, "下面是最常用的几件事，相关开关都能在 设置 或托盘菜单找到。", UiTheme.Text2);
+        Bullet(p, "搜索与筛选", "点搜索框或按 " + KeyDisplay() + " 按名称/拼音首字母搜索；右侧漏斗按文件类型或标签筛选，排序按钮切换名称/类型/大小/时间。");
+        Bullet(p, "图标悬停效果", "设置 › 外观 › 图标悬停效果 提供三档：1 静态（无变化）、2 停稳轻抬（默认）、3 经典 Dock（1.1.7 的放大与邻项让位）；可随时切换。");
+        Bullet(p, "画布与工作台", "点击抽屉顶部「工作台」按钮进入三栏画布墙：应用、文件、收纳盒各自分组；双击空白返回标准抽屉，Esc 回到拉手。");
+        Bullet(p, "快捷键", "默认 " + KeyToggleDisplay() + " 开关抽屉；F2 重命名、Delete 删除、Ctrl+A 全选、Ctrl+C/X/V 复制/剪切/粘贴、Ctrl+Z 撤销。都可在 设置 › 行为 › 快捷键自定义 修改。");
+#if DESKDRAWER_PUBLIC
+        Bullet(p, "开机自启与自动更新", "本步下方可设置开机自启（之后也可在托盘菜单勾选「开机自启」）；启动后会自动检查更新，发现新版由你点「立即更新」才下载安装，不会静默替换。问题反馈和诊断信息也在 设置 › 关于。");
+#else
+        Bullet(p, "开机自启", "本步下方可设置开机自启（之后也可在托盘菜单勾选「开机自启」），登录后在右缘准备好拉手，不自动弹开抽屉。");
+#endif
+        BuildAutoStartBlock(p);
+        Paragraph(p, "点「完成」写入以上选择；点「跳过」保持未改动的项为当前默认。之后可在 设置 › 关于 › 新手向导 重新运行。", UiTheme.Text3);
+    }
+
+    string KeyDisplay()
+    {
+        Settings s = _h.Settings;
+        try { return s == null ? "Ctrl+F" : KeyMap.Display(s.KeySearch); } catch (Exception) { return "Ctrl+F"; }
+    }
+
+    string KeyToggleDisplay()
+    {
+        Settings s = _h.Settings;
+        try { return s == null ? "Ctrl+Shift+D" : KeyMap.Display(s.KeyToggleDrawer); } catch (Exception) { return "Ctrl+Shift+D"; }
+    }
+
+    void BuildAutoStartBlock(StackPanel p)
+    {
+        Settings s = _h.Settings;
         string launchHint = s == null ? "" : ("当前全局热键：" + KeyMap.Display(s.KeyToggleDrawer));
         Border auto = new Border();
         auto.Background = UiTheme.Surface;
@@ -471,8 +535,6 @@ sealed class OnboardingController
         ag.Children.Add(toggle);
         auto.Child = ag;
         p.Children.Add(auto);
-
-        Paragraph(p, "点「完成」写入以上选择；点「跳过」保持未改动的项为当前默认。之后可在 设置 › 关于 › 新手向导 重新运行。", UiTheme.Text3);
     }
 
     void PickShelf()

@@ -237,6 +237,9 @@ sealed class DrawerOpenController
         // v1.1: first-run onboarding (skippable, 4 steps) before any auto plan prompt
         if (_h.App != null && _h.App.S != null)
             _h.ShellWindow.Dispatcher.BeginInvoke(new Action(delegate { _h.TryAutoOnboarding(); }), DispatcherPriority.ApplicationIdle);
+        // 1.2.0: 旧用户首次打开新版抽屉时提供一次性收纳盒迁移清单（设置中心随时可再次发起）
+        if (_h.App != null && _h.App.S != null)
+            _h.ShellWindow.Dispatcher.BeginInvoke(new Action(delegate { _h.TryOfferShelfMigration(); }), DispatcherPriority.ApplicationIdle);
         // v105d: optional auto-open plan card on drawer open (user still confirms before anything moves)
         if (_h.App != null && _h.App.S != null && _h.App.S.AutoPlanPrompt)
             _h.ShellWindow.Dispatcher.BeginInvoke(new Action(delegate { _h.TryAutoPlanPrompt(); }), DispatcherPriority.ApplicationIdle);
