@@ -228,6 +228,42 @@ sealed class PreviewController
         if (!Fx.ReducedMotion) Ui.FadeIn(box, 110);          // v112: 110ms 淡入，DESKDRAWER_MOTION=0 时不动画
     }
 
+    // v288: 工作台「就近预览」定位（输入瓦片在窗口内矩形/窗口尺寸/预览高度，输出视觉卡片左上角与落点方向）
+    internal static void WbPreviewPlacement(double cardLeft, double cardTop, double cardW, double cardH,
+        double winW, double winH, double bh, out double x, out double y, out string side)
+    {
+        const double pad = 8.0;
+        double gap = PreviewGap;
+        double rightLeft = cardLeft + cardW + gap;
+        double leftLeft = cardLeft - gap - PreviewW;
+        bool rightFits = rightLeft + PreviewW <= winW - pad;
+        bool leftFits = leftLeft >= pad;
+        if (rightFits) { x = rightLeft; side = "wb-right"; }
+        else if (leftFits) { x = leftLeft; side = "wb-left"; }
+        else
+        {
+            double rightRoom = winW - pad - rightLeft;
+            double leftRoom = leftLeft - pad;
+            if (rightRoom >= leftRoom)
+            {
+                x = rightLeft; side = "wb-right-clip";
+                if (rightRoom < PreviewW) x = winW - pad - PreviewW;
+            }
+            else
+            {
+                x = leftLeft; side = "wb-left-clip";
+                if (leftRoom < PreviewW) x = pad;
+            }
+        }
+        if (x < pad) x = pad;
+        double maxX = winW - pad - PreviewW;
+        if (maxX < pad) maxX = pad;
+        if (x > maxX) x = maxX;
+        y = cardTop + (cardH - bh) * 0.5;
+        if (y > winH - pad - bh) y = winH - pad - bh;
+        if (y < pad) y = pad;
+    }
+
     void PlacePreview()
     {
         Popup pop = _h.PreviewPop;
@@ -239,8 +275,26 @@ sealed class PreviewController
         if (double.IsNaN(bh) || bh < 40) bh = 120;
         FileItem item = _h.PreviewItem;
         Border card = null;
-        if (item != null) _h.Cards.TryGetValue(item.Key, out card);
-        if (card == null && item != null && _h.WbOpen) _h.WbTiles.TryGetValue(item.Key, out card);
+        bool wbCard = false;
+        if (item != null && _h.WbOpen && _h.WbTiles.TryGetValue(item.Key, out card) && card != null) wbCard = true;
+        if (!wbCard && item != null) _h.Cards.TryGetValue(item.Key, out card);
+
+        // v288: 工作台预览贴着悬停的瓦片显示（右侧优先、放不下翻左侧），纵向与瓦片居中对齐并夹紧窗口
+        if (wbCard && card != null)
+        {
+            try
+            {
+                Point p = card.TransformToAncestor(w).Transform(new Point(0, 0));
+                double vx, vy;
+                string wside;
+                WbPreviewPlacement(p.X, p.Y, card.ActualWidth, card.ActualHeight, w.ActualWidth, w.ActualHeight, bh, out vx, out vy, out wside);
+                pop.HorizontalOffset = vx - PreviewShadowPad;
+                pop.VerticalOffset = vy - PreviewShadowPad;
+                Log.Write("preview place side=" + wside + " y=" + (int)vy + " h=" + (int)bh + " x=" + (int)vx + " near=wb");
+                return;
+            }
+            catch (Exception __ex) { Log.Swallow(__ex); wbCard = false; }
+        }
         double y = 10;
         if (card != null)
         {
