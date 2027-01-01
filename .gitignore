@@ -1,0 +1,14 @@
+# build output
+src/bin/
+*.exe
+*.pdb
+*.obj
+
+# local / tooling
+*.user
+*.suo
+*.bak*
+*.log
+*.tmp
+_bench_run/
+drawer_versions/
