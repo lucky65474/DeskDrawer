@@ -1251,9 +1251,9 @@ static partial class SelfTest
 
         double sc, shift;
         DrawerWindow.HoverDockViewPlanProbe(DrawerWindow.HoverDockViewRow, 2, out sc, out shift);
-        Check("hover row v288 icon 1.26 no push", Math.Abs(sc - 1.26) < 0.001 && Math.Abs(shift) < 0.001, "sc=" + sc + " shift=" + shift);
+        Check("hover row v290 row growth 1.16 no jump", Math.Abs(sc - 1.16) < 0.001 && Math.Abs(shift) < 0.001, "sc=" + sc + " shift=" + shift);
         DrawerWindow.HoverDockViewPlanProbe(DrawerWindow.HoverDockViewRow, 1, out sc, out shift);
-        Check("hover row v288 icon 1.15 no push", Math.Abs(sc - 1.15) < 0.001 && Math.Abs(shift) < 0.001, "sc=" + sc + " shift=" + shift);
+        Check("hover row v290 row growth 1.10 no jump", Math.Abs(sc - 1.10) < 0.001 && Math.Abs(shift) < 0.001, "sc=" + sc + " shift=" + shift);
         DrawerWindow.HoverDockViewPlanProbe(DrawerWindow.HoverDockViewRow, 0, out sc, out shift);
         Check("hover row off disables scale", Math.Abs(sc - 1.0) < 0.001 && shift == 0.0, "sc=" + sc);
         bool rowTransformUnset, rowEffectUnset, rowSkinApplied;
@@ -2306,7 +2306,7 @@ static partial class SelfTest
     // ================= v283: 开关/工作台反复切换稳定性 =================
     static void V283StabilityTests()
     {
-        Chk("v283 buildtag", Core.BuildTag.StartsWith("v283") || Core.BuildTag.StartsWith("v284") || Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.3") || Core.BuildTag.StartsWith("v1.1.4") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8"));
+        Chk("v283 buildtag", Core.BuildTag.StartsWith("v283") || Core.BuildTag.StartsWith("v284") || Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.3") || Core.BuildTag.StartsWith("v1.1.4") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v1.1.9"));
         Chk("v283 layout transition api", typeof(DrawerWindow).GetMethod("IsLayoutTransitioning",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance) != null);
         Chk("v283 wb tween contract", typeof(IWorkbenchWindowHost).GetProperty("WbTweening") != null
@@ -2322,7 +2322,7 @@ static partial class SelfTest
     // ================= v284: 拉手回退 1.1.2 前 + 加宽弹性展开 =================
     static void V284HandleSpringTests()
     {
-        Chk("v284 buildtag", Core.BuildTag.StartsWith("v284") || Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.4") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8"));
+        Chk("v284 buildtag", Core.BuildTag.StartsWith("v284") || Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.4") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v1.1.9"));
         Chk("v284 handle idle size", Math.Abs(HandleWindow.ThinW - 5.0) < 0.001 && Math.Abs(HandleWindow.ThinH - 56.0) < 0.001);
         Chk("v284 handle open size", Math.Abs(HandleWindow.OpenW - 14.0) < 0.001 && Math.Abs(HandleWindow.OpenH - 104.0) < 0.001);
         Chk("v284 handle spring endpoints", HandleWindow.SpringPosition(0.0) == 0.0 && HandleWindow.SpringPosition(1.0) == 1.0);
@@ -2344,7 +2344,7 @@ static partial class SelfTest
     // ================= v285: 工作台切换滚动条不提前闪现 =================
     static void V285WbScrollTests()
     {
-        Chk("v285 buildtag", Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8"));
+        Chk("v285 buildtag", Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v1.1.9"));
         Chk("v285 workbench scrollbars hidden", WorkbenchLayoutController.WbVerticalBarVisibility == System.Windows.Controls.ScrollBarVisibility.Hidden);
         int t1 = ScrollFx.BeginTransition("test1");
         Chk("v285 suppress on", ScrollFx.TransitionSuppressed);
@@ -2385,22 +2385,22 @@ static partial class SelfTest
             typeof(GlassRevealController).GetField("_sheenMove", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic) != null);
     }
 
-    // ================= v288: 悬停弹性跳动 + 去挤压 + 工作台就近预览 =================
+    // ================= v288/v289: 悬停原地纵向跳起 + 去挤压 + 工作台就近预览 =================
     static void V288HoverBounceTests()
     {
-        Chk("v288 buildtag", Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289"));
-        double peak, dip, reb, fin;
-        int frames;
-        HoverDockController.BounceProbe(1.26, out peak, out dip, out reb, out fin, out frames);
-        Chk("v288 bounce keys std",
-            frames == 5 && Math.Abs(peak - (1.26 + 0.26 * 0.26)) < 1e-6 && Math.Abs(dip - (1.26 - 0.26 * 0.15)) < 1e-6
-            && Math.Abs(reb - (1.26 + 0.26 * 0.06)) < 1e-6 && Math.Abs(fin - 1.26) < 1e-6);
-        HoverDockController.BounceProbe(1.15, out peak, out dip, out reb, out fin, out frames);
-        Chk("v288 bounce keys light",
-            frames == 5 && peak > 1.15 && dip < 1.15 && dip > 1.10 && reb > 1.15 && Math.Abs(fin - 1.15) < 1e-6);
-        double[] fr = HoverDockController.BounceFractions();
-        Chk("v288 bounce fractions ordered", fr.Length == 5 && fr[0] == 0.0 && fr[4] == 1.0 && fr[1] > fr[0] && fr[2] > fr[1] && fr[3] > fr[2]);
-        Chk("v288 bounce timing 320", HoverDockController.BounceInMs == 320 && HoverDockController.InMs <= 180 && HoverDockController.OutMs <= 180);
+        Chk("v289 buildtag", Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v1.1.9"));
+        double[] off = HoverDockController.HopOffsets(12.0);
+        Chk("v289 hop offsets up land", off.Length == 4 && off[0] == 0.0 && Math.Abs(off[1] + 12.0) < 1e-9 && off[2] == 0.0 && off[3] == 0.0);
+        double[] fr = HoverDockController.HopFractions();
+        Chk("v290 hop fractions ordered", fr.Length == 4 && fr[0] == 0.0 && fr[3] == 1.0 && Math.Abs(fr[1] - 0.44) < 0.001 && Math.Abs(fr[2] - 0.86) < 0.001);
+        Chk("v290 hop timing 600/320", HoverDockController.HopInMs == 600 && HoverDockController.HopScaleMs == 320 && HoverDockController.InMs <= 180 && HoverDockController.OutMs <= 180);
+        Chk("v290 hop px clamps", Math.Abs(HoverDockController.HopPxFor(38.0) - 11.4) < 0.01
+            && Math.Abs(HoverDockController.HopPxFor(12.0) - 6.0) < 0.01 && Math.Abs(HoverDockController.HopPxFor(200.0) - 14.0) < 0.01);
+        Chk("v290 compact hop 3/4", Math.Abs(HoverDockController.HopPxForView(HoverDockController.ViewCard, 38.0) - 11.4) < 0.01
+            && Math.Abs(HoverDockController.HopPxForView(HoverDockController.ViewCompact, 26.0) - 5.85) < 0.01);
+        Chk("v290 row anim ease no overshoot", HoverDockController.RowAnimEase(true, 0.5) <= 1.0
+            && Math.Abs(HoverDockController.RowAnimEase(true, 0.5) - 0.875) < 0.0001
+            && Math.Abs(HoverDockController.RowAnimEase(false, 0.5) - 0.5) < 0.0001);
 
         Chk("v288 no dock shift", HoverDockController.DockShiftOf(2, 1) == 0.0 && HoverDockController.DockShiftOf(2, 2) == 0.0
             && HoverDockController.DockShiftOf(1, 1) == 0.0 && HoverDockController.DockShiftOf(0, 1) == 0.0
@@ -2409,29 +2409,35 @@ static partial class SelfTest
             && HoverDockController.CardLiftOf(1) == 0.0 && HoverDockController.CardLiftOf(2) == 0.0);
 
         double sc, shift;
-        int[] views = new int[] { HoverDockController.ViewCard, HoverDockController.ViewWb, HoverDockController.ViewRow };
+        int[] views = new int[] { HoverDockController.ViewCard, HoverDockController.ViewWb, HoverDockController.ViewRow, HoverDockController.ViewCompact };
+        double[] stdScales = new double[] { 1.26, 1.26, 1.16, 1.20 };
+        double[] lightScales = new double[] { 1.15, 1.15, 1.10, 1.12 };
         for (int i = 0; i < views.Length; i++)
         {
             DrawerWindow.HoverDockViewPlanProbe(views[i], 2, out sc, out shift);
-            Chk("v288 view " + views[i] + " std 1.26 no shift", Math.Abs(sc - 1.26) < 0.001 && Math.Abs(shift) < 0.001);
+            Chk("v290 view " + views[i] + " std scale " + stdScales[i] + " no shift", Math.Abs(sc - stdScales[i]) < 0.001 && Math.Abs(shift) < 0.001);
             DrawerWindow.HoverDockViewPlanProbe(views[i], 1, out sc, out shift);
-            Chk("v288 view " + views[i] + " light 1.15 no shift", Math.Abs(sc - 1.15) < 0.001 && Math.Abs(shift) < 0.001);
+            Chk("v290 view " + views[i] + " light scale " + lightScales[i] + " no shift", Math.Abs(sc - lightScales[i]) < 0.001 && Math.Abs(shift) < 0.001);
             DrawerWindow.HoverDockViewPlanProbe(views[i], 0, out sc, out shift);
-            Chk("v288 view " + views[i] + " off 1.0 no shift", Math.Abs(sc - 1.0) < 0.001 && Math.Abs(shift) < 0.001);
+            Chk("v290 view " + views[i] + " off 1.0 no shift", Math.Abs(sc - 1.0) < 0.001 && Math.Abs(shift) < 0.001);
         }
 
-        // 列表行图标中心轴弹性：走真实 IconBounce（reduced 时长 0 直接落值）与 IconScale 还原
+        // 图标原地起跳：真实 IconHop 同时挂缩放与 TranslateTransform（reduced 时长 0 直接落值）
         Border host = new Border();
         Image icon = new Image();
+        icon.Width = 38.0; icon.Height = 38.0;
         host.Child = icon;
-        HoverDockController.IconBounce(icon, 1.26, 0);
+        HoverDockController.IconHop(icon, 1.26, 0);
         TransformGroup g = icon.RenderTransform as TransformGroup;
         ScaleTransform st = (g != null && g.Children.Count > 0) ? g.Children[0] as ScaleTransform : icon.RenderTransform as ScaleTransform;
-        Chk("v288 icon bounce lands 1.26", st != null && Math.Abs(st.ScaleX - 1.26) < 0.001 && Math.Abs(st.ScaleY - 1.26) < 0.001);
+        TranslateTransform tt = HoverDockController.FindTranslate(icon);
+        Chk("v289 icon hop scale lands 1.26", st != null && Math.Abs(st.ScaleX - 1.26) < 0.001 && Math.Abs(st.ScaleY - 1.26) < 0.001);
+        Chk("v289 icon hop translate at rest", tt != null && Math.Abs(tt.Y) < 0.001);
         System.Windows.Point org = icon.RenderTransformOrigin;
         Chk("v288 icon bounce center origin", Math.Abs(org.X - 0.5) < 0.001 && Math.Abs(org.Y - 0.5) < 0.001);
-        HoverDockController.IconScale(icon, 1.0, 0);
-        Chk("v288 icon bounce restore", st != null && Math.Abs(st.ScaleX - 1.0) < 0.001 && Math.Abs(st.ScaleY - 1.0) < 0.001);
+        HoverDockController.IconHop(icon, 1.0, 0);
+        Chk("v289 icon hop restore scale", st != null && Math.Abs(st.ScaleX - 1.0) < 0.001 && Math.Abs(st.ScaleY - 1.0) < 0.001);
+        Chk("v289 icon hop restore y", tt != null && Math.Abs(tt.Y) < 0.001);
 
         // 工作台就近预览定位：右侧优先、右放不下翻左、上下夹紧
         double px, py; string side;
@@ -2447,7 +2453,7 @@ static partial class SelfTest
 
     static void V286BounceHoverTests()
     {
-        Chk("v286 buildtag", Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8"));
+        Chk("v286 buildtag", Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v1.1.9"));
         Chk("v286 edge at top", ScrollFx.AtEdge(0.0, 600.0, 120));
         Chk("v286 edge at bottom", ScrollFx.AtEdge(600.0, 600.0, -120));
         Chk("v286 not at edge", !ScrollFx.AtEdge(300.0, 600.0, -120) && !ScrollFx.AtEdge(300.0, 600.0, 120));

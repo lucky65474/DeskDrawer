@@ -12,6 +12,7 @@ partial class DrawerWindow
     internal const int HoverDockViewCard = HoverDockController.ViewCard;   // 抽屉网格/紧凑卡片
     internal const int HoverDockViewWb = HoverDockController.ViewWb;       // 工作台瓦片
     internal const int HoverDockViewRow = HoverDockController.ViewRow;     // 单行/双行列表行
+    internal const int HoverDockViewCompact = HoverDockController.ViewCompact; // v290: 紧凑卡片
     internal const double HoverDockRowScale = HoverDockController.RowScale;           // v234: 列表行布局放大名义倍率（标准）
     internal const double HoverDockRowScaleLight = HoverDockController.RowScaleLight; // v234: 列表行布局放大名义倍率（轻微）
     internal const int HoverDockRowInMs = HoverDockController.RowInMs;                 // v101: 列表行进入（弹性）
@@ -21,6 +22,7 @@ partial class DrawerWindow
     HoverDockController HdCtl { get { if (_hdCtl == null) _hdCtl = new HoverDockController(this); return _hdCtl; } }
 
     internal static double HoverDockScaleOf(int hoverScale) { return HoverDockController.ScaleOf(hoverScale); }
+    internal static double HoverDockScaleForView(int view, int hoverScale) { return HoverDockController.ScaleForView(view, hoverScale); }
     internal static double HoverDockRowScaleOf(int hoverScale) { return HoverDockController.RowScaleOf(hoverScale); }
     internal static double HoverDockRowWidthOf(int s) { return HoverDockController.RowWidthOf(s); }
     internal static double HoverDockRowHeightOf(bool twoLine, int s) { return HoverDockController.RowHeightOf(twoLine, s); }

@@ -398,10 +398,10 @@ internal FrameworkElement MakeCard(FileItem it)
         }
         _h.MakeCardTail(b, g, it, mode);
         if (mode == 0 || mode == 3) Fx.CardPress(b);   // v110/v121: 按下 0.97 回弹只用于磁贴；行视图不缩放（不挤压行内排版）
-        // v118: 所有视图都挂悬停放大——网格/紧凑/工作台放大图标/缩略图（view=0/1）；
-        // v234: 单行/双行改走布局级皮肤（view=2）：悬停时真实放大字号/图标/行高/列宽，不挤压邻行、不铺底色、不用 RenderTransform
+        // v118: 所有视图都挂悬停放大——网格/工作台放大图标/缩略图（view=0/1）、紧凑（view=3，1.20× + 3/4 跳幅）；
+        // v290: 单行/双行走布局级皮肤（view=2）：整行平滑微涨、图标随行放大不上跳，不挤压邻行、不铺底色、不用 RenderTransform
         if (_h.HoverDockEnabledForMode(mode))
-            _h.HoverDockAttach(b, hoverTarget ?? rowIcon, (mode == 1 || mode == 2) ? HoverDockController.ViewRow : HoverDockController.ViewCard);
+            _h.HoverDockAttach(b, hoverTarget ?? rowIcon, (mode == 1 || mode == 2) ? HoverDockController.ViewRow : (mode == 3 ? HoverDockController.ViewCompact : HoverDockController.ViewCard));
         return b;
     }
 }

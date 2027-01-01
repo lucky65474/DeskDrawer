@@ -17,18 +17,26 @@ sealed class HoverDockController
 {
     internal const double Scale = 1.26;      // 图标/缩略图放大倍数（标准，1.2–1.3×）
     internal const double ScaleLight = 1.15; // v116: 轻微档放大倍数
-    internal const int InMs = 150;           // 放大时长（140–180ms，缓出）
-    internal const int OutMs = 170;          // 移出还原时长（略带回弹感：更慢缓出）
-    // v288: 悬停弹性跳动（模拟 Windows 悬停「跳动」：过冲→回落→小回弹→落定；不挤压邻项、不上浮）
-    internal const int BounceInMs = 320;
-    internal const double BouncePeakFrac = 0.26;    // 过冲：target + (target-1)*0.26
-    internal const double BounceDipFrac = 0.15;     // 回落：target - (target-1)*0.15
-    internal const double BounceReboundFrac = 0.06; // 二次回弹：target + (target-1)*0.06
+    internal const double CompactScale = 1.20;      // v290: 紧凑标准档（1.18–1.20×）
+    internal const double CompactScaleLight = 1.12; // v290: 紧凑轻微档
+    internal const int InMs = 150;           // 图标缩放基础时长（保留；跳动的缩放用 HopScaleMs）
+    internal const int OutMs = 170;          // 移出还原时长（轻轻退场：短于入场）
+    // v290: 悬停动效分层——网格/工作台/紧凑图标原地跳起再落回（慢节奏），单行/双行只做整行布局微涨、图标不跳
+    internal const int HopInMs = 600;        // 网格/工作台/紧凑：跳起总时长（先慢上、再缓落；原 340ms 太快）
+    internal const int HopScaleMs = 320;     // 跳动伴随的平滑放大时长（入场缓出）
+    internal const double CompactHopFrac = 0.75; // 紧凑跳幅 = 网格跳幅的 3/4
+    internal const double HopMinPx = 6.0;
+    internal const double HopMaxPx = 14.0;
+    internal const double HopSizeFrac = 0.30;
+    internal const double HopDefaultSize = 38.0;
+    internal const double HopUpFrac = 0.44;   // 顶点时刻（占 HopInMs）
+    internal const double HopLandFrac = 0.86; // 落地时刻
     // v118: 列表行缩略图列宽（原 42 → 44）：34px 缩略图 1.26× ≈ 42.8px，列内放得下，行高/行宽不变
     internal const double RowThumbColumn = 44.0;
-    internal const int ViewCard = 0;   // 抽屉网格/紧凑卡片（图标/缩略图放大）
-    internal const int ViewWb = 1;     // 工作台瓦片（图标放大）
-    internal const int ViewRow = 2;    // 单行/双行列表行（v234: 布局级真排版放大）
+    internal const int ViewCard = 0;   // 抽屉网格卡片（图标/缩略图放大 + 跳）
+    internal const int ViewWb = 1;     // 工作台瓦片（按网格类处理）
+    internal const int ViewRow = 2;    // 单行/双行列表行（v290: 整行布局微涨，图标随行放大但不上跳）
+    internal const int ViewCompact = 3; // 紧凑卡片（v290: 1.20/1.12× + 3/4 跳幅）
     // v234: 单行/双行整行悬停放大改为布局级——不用 RenderTransform、不用 Effect，文字按目标字号重新栅格化
     internal const double RowScale = 1.16;       // v272: 整行名义倍率（标准）——更明显，靠上下邻项弹性让位保证不遮挡
     internal const double RowScaleLight = 1.10;  // 整行名义倍率（轻微）
@@ -105,6 +113,16 @@ sealed class HoverDockController
         if (v == 0) return 1.0;
         if (v == 1) return RowScaleLight;
         return RowScale;
+    }
+
+    // v290: 视图档位倍率——网格/工作台 1.26/1.15；紧凑 1.20/1.12；单行/双行整行 1.16/1.10（不跳）
+    internal static double ScaleForView(int view, int hoverScale)
+    {
+        int v = Settings.NormalizeHoverScale(hoverScale);
+        if (v == 0) return 1.0;
+        if (view == ViewRow) return RowScaleOf(v);
+        if (view == ViewCompact) return v == 1 ? CompactScaleLight : CompactScale;
+        return ScaleOf(v);
     }
 
     // v234: 列表行布局度量（0 关 / 1 轻微 / 2 标准）——CardBuildController 的悬停皮肤按这些值真排版
@@ -203,23 +221,39 @@ sealed class HoverDockController
         return e;
     }
 
-    internal static double[] BounceScaleValues(double target)
+    // v289: 纵向跳跃轨迹（像素偏移）：0 → 最高点（负值=向上）→ 0 → 保持 0
+    internal static double[] HopOffsets(double hopPx)
     {
-        double d = target - 1.0;
-        if (d < 0.0) d = 0.0;
-        return new double[]
-        {
-            1.0,
-            target + d * BouncePeakFrac,
-            target - d * BounceDipFrac,
-            target + d * BounceReboundFrac,
-            target
-        };
+        return new double[] { 0.0, -Math.Abs(hopPx), 0.0, 0.0 };
     }
 
-    internal static double[] BounceFractions() { return new double[] { 0.0, 0.30, 0.55, 0.78, 1.0 }; }
+    internal static double[] HopFractions() { return new double[] { 0.0, HopUpFrac, HopLandFrac, 1.0 }; }
 
-    static void AnimateScale(ScaleTransform st, double scale, int ms, bool bounce)
+    internal static double HopPxFor(double iconSize)
+    {
+        double sz = iconSize > 4.0 ? iconSize : HopDefaultSize;
+        double px = sz * HopSizeFrac;
+        if (px < HopMinPx) px = HopMinPx;
+        if (px > HopMaxPx) px = HopMaxPx;
+        return px;
+    }
+
+    // v290: 按视图取跳幅——紧凑为网格类跳幅的 3/4
+    internal static double HopPxForView(int view, double iconSize)
+    {
+        double px = HopPxFor(iconSize);
+        if (view == ViewCompact) px *= CompactHopFrac;
+        return px;
+    }
+
+    // v290: 列表行皮肤统一缓动——入场缓出（无过冲、柔和落定），退场缓入缓出（轻轻退场）
+    internal static double RowAnimEase(bool entering, double raw)
+    {
+        double t = Clamp01(raw);
+        return entering ? EaseOut(t) : EaseInOut(t);
+    }
+
+    static void AnimateScale(ScaleTransform st, double scale, int ms)
     {
         if (st == null) return;
         int dur = Fx.Dur(ms);
@@ -231,57 +265,108 @@ sealed class HoverDockController
             st.ScaleY = scale;
             return;
         }
-        if (bounce && scale > 1.0001)
-        {
-            double[] vals = BounceScaleValues(scale);
-            double[] fr = BounceFractions();
-            DoubleAnimationUsingKeyFrames ax = new DoubleAnimationUsingKeyFrames();
-            DoubleAnimationUsingKeyFrames ay = new DoubleAnimationUsingKeyFrames();
-            ax.FillBehavior = FillBehavior.HoldEnd;
-            ay.FillBehavior = FillBehavior.HoldEnd;
-            KeySpline spline = new KeySpline(0.22, 0.72, 0.36, 1.0);
-            for (int i = 0; i < vals.Length; i++)
-            {
-                KeyTime kt = KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(dur * fr[i]));
-                ax.KeyFrames.Add(new SplineDoubleKeyFrame(vals[i], kt, spline));
-                ay.KeyFrames.Add(new SplineDoubleKeyFrame(vals[i], kt, spline));
-            }
-            st.BeginAnimation(ScaleTransform.ScaleXProperty, ax);
-            st.BeginAnimation(ScaleTransform.ScaleYProperty, ay);
-            return;
-        }
-        DoubleAnimation ax2 = new DoubleAnimation(scale, TimeSpan.FromMilliseconds(dur));
+        // v290: 随时打断——从当前实际缩放值接管，不跳回起点；入场缓出
+        double curX = st.ScaleX; if (double.IsNaN(curX) || double.IsInfinity(curX)) curX = scale;
+        double curY = st.ScaleY; if (double.IsNaN(curY) || double.IsInfinity(curY)) curY = scale;
+        DoubleAnimation ax2 = new DoubleAnimation(curX, scale, TimeSpan.FromMilliseconds(dur));
         ax2.EasingFunction = Ease();
         ax2.FillBehavior = FillBehavior.HoldEnd;
-        DoubleAnimation ay2 = new DoubleAnimation(scale, TimeSpan.FromMilliseconds(dur));
+        DoubleAnimation ay2 = new DoubleAnimation(curY, scale, TimeSpan.FromMilliseconds(dur));
         ay2.EasingFunction = Ease();
         ay2.FillBehavior = FillBehavior.HoldEnd;
         st.BeginAnimation(ScaleTransform.ScaleXProperty, ax2);
         st.BeginAnimation(ScaleTransform.ScaleYProperty, ay2);
     }
 
-    static void ElementScale(FrameworkElement el, double scale, int ms, Point origin, bool bounce)
+    static void ElementScale(FrameworkElement el, double scale, int ms, Point origin)
     {
         if (el == null) return;
         el.RenderTransformOrigin = origin;
         ScaleTransform st = Fx.EnsureScale(el);
-        AnimateScale(st, scale, ms, bounce);
+        AnimateScale(st, scale, ms);
     }
 
     internal static void IconScale(FrameworkElement icon, double scale, int ms)
     {
-        ElementScale(icon, scale, ms, Origin, false);
+        ElementScale(icon, scale, ms, Origin);
     }
 
-    internal static void IconBounce(FrameworkElement icon, double scale, int ms)
+    internal static void IconHop(FrameworkElement icon, double scale, int ms)
     {
-        ElementScale(icon, scale, ms, Origin, true);
+        IconHop(icon, scale, ms, ViewCard);
     }
 
-    internal static void BounceProbe(double target, out double peak, out double dip, out double rebound, out double finalValue, out int frames)
+    internal static void IconHop(FrameworkElement icon, double scale, int ms, int view)
     {
-        double[] v = BounceScaleValues(target);
-        peak = v[1]; dip = v[2]; rebound = v[3]; finalValue = v[4]; frames = v.Length;
+        if (icon == null) return;
+        double size = icon.ActualHeight > 4.0 ? icon.ActualHeight : icon.Height;
+        double hop = HopPxForView(view, size);
+        int scaleMs = ms <= 0 ? 0 : Math.Min(HopScaleMs, ms);
+        IconScale(icon, scale, scaleMs);
+        TranslateTransform tt = Fx.EnsureTranslate(icon);
+        // 开发验收钩子：仅用于截图峰值（默认零行为）
+        if (Environment.GetEnvironmentVariable("DESKDRAWER_HOVER_DOCK_HOP_HOLD") == "1")
+        {
+            tt.BeginAnimation(TranslateTransform.YProperty, null);
+            tt.Y = -hop;
+            return;
+        }
+        int dur = Fx.Dur(ms);
+        if (dur <= 0)
+        {
+            tt.BeginAnimation(TranslateTransform.YProperty, null);
+            tt.Y = 0.0;
+            return;
+        }
+        // v290: 随时打断——首帧从当前实际 Y 接管（不跳回 0），再慢上跳、缓落回 0
+        double curY = tt.Y;
+        if (double.IsNaN(curY) || double.IsInfinity(curY)) curY = 0.0;
+        double[] off = HopOffsets(hop);
+        double[] fr = HopFractions();
+        DoubleAnimationUsingKeyFrames ay = new DoubleAnimationUsingKeyFrames();
+        ay.FillBehavior = FillBehavior.HoldEnd;
+        KeySpline up = new KeySpline(0.18, 0.72, 0.32, 1.0);
+        KeySpline down = new KeySpline(0.45, 0.00, 0.80, 0.55);
+        KeyTime k0 = KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(0));
+        ay.KeyFrames.Add(new SplineDoubleKeyFrame(curY, k0, up));
+        ay.KeyFrames.Add(new SplineDoubleKeyFrame(off[1], KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(dur * fr[1])), up));
+        ay.KeyFrames.Add(new SplineDoubleKeyFrame(off[2], KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(dur * fr[2])), down));
+        ay.KeyFrames.Add(new LinearDoubleKeyFrame(off[3], KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(dur))));
+        tt.BeginAnimation(TranslateTransform.YProperty, ay);
+    }
+
+    internal static void LandHop(FrameworkElement icon, int ms)
+    {
+        if (icon == null) return;
+        TranslateTransform tt = Fx.EnsureTranslate(icon);
+        int dur = Fx.Dur(ms <= 0 ? 0 : ms);
+        if (dur <= 0)
+        {
+            tt.BeginAnimation(TranslateTransform.YProperty, null);
+            tt.Y = 0.0;
+            return;
+        }
+        // v290: 轻轻退场——从当前实际 Y 平滑回落（短于入场），不硬切
+        DoubleAnimation a = new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(dur));
+        a.EasingFunction = Ease();
+        a.FillBehavior = FillBehavior.HoldEnd;
+        tt.BeginAnimation(TranslateTransform.YProperty, a);
+    }
+
+    internal static TranslateTransform FindTranslate(FrameworkElement el)
+    {
+        if (el == null || el.RenderTransform == null) return null;
+        TransformGroup g = el.RenderTransform as TransformGroup;
+        if (g != null)
+        {
+            for (int i = 0; i < g.Children.Count; i++)
+            {
+                TranslateTransform t = g.Children[i] as TranslateTransform;
+                if (t != null) return t;
+            }
+            return null;
+        }
+        return el.RenderTransform as TranslateTransform;
     }
 
     // v235: 列表行悬停皮肤——CardBuildController 造行时挂 Action<int,double>（档位 0/1/2 + 进度 p 0..1）；
@@ -449,7 +534,8 @@ sealed class HoverDockController
             }
             else
             {
-                double e = a.To > a.From ? EaseOutBack(raw, RowBackOf(a.Mode)) : EaseInOut(raw);
+                // v290: 入场缓出（不再过冲回弹），退场缓入缓出
+                double e = RowAnimEase(a.To > a.From, raw);
                 double p = a.From + (a.To - a.From) * e;
                 ApplyRowSkinAt(card, a.Mode, p);
             }
@@ -770,24 +856,32 @@ sealed class HoverDockController
             if (_card != null) ResetVisual(true);
             return;
         }
-        if (_card != null) ResetVisual(true);   // v235: 换行时旧行平滑回退，新行平滑进入
-        Activate(card, icon, view, BounceInMs);
+        if (_card != null) ResetVisual(true);   // v290: 换项时旧项从当前实际值轻轻退场，新项缓入
+        Activate(card, icon, view, view == ViewRow ? RowInMs : HopInMs);
     }
 
     void Activate(FrameworkElement card, FrameworkElement icon, int view, int ms)
     {
         int scIdx = SettingsValue();
-        double scale = ScaleOf(scIdx);
+        double scale = ScaleForView(view, scIdx);
         if (card == null || scIdx == 0) { ResetVisual(false); return; }
         _card = card;
         _icon = icon;
         _view = view;
         _key = card.Tag as string;
         _scale = scale;
-        // v288: 所有视图统一——只对图标/缩略图做弹性跳动放大（中心轴、不上浮、不挤压邻项）；
-        // 列表行不再做整行布局放大（旧 RowSkin 保留为兼容探针，但运行时不再应用）。
-        if (view == ViewRow && RowSkinProgressOf(card) > 0.0005) ApplyRowSkinAt(card, 0, 0.0);
-        IconBounce(icon, scale, ms);
+        // v290: 分层悬停——网格/工作台/紧凑只让图标原地跳起 + 平滑放大（不挤邻项）；
+        // 单行/双行恢复整行布局微涨：图标随行内布局放大，不做额外 TranslateTransform 跳跃，缩略图不跳。
+        if (view == ViewRow)
+        {
+            double from = RowSkinProgressOf(card);
+            StartRowAnim(card, scIdx, from, 1.0, RowInMs);
+        }
+        else
+        {
+            if (RowSkinModeOf(card) != 0 || RowSkinProgressOf(card) > 0.0005) ApplyRowSkinAt(card, 0, 0.0);
+            IconHop(icon, scale, ms > 0 ? ms : HopInMs, view);
+        }
         DockPlan(card, view, scIdx);
         try { Panel.SetZIndex(card, 10); } catch (Exception __ex) { Log.Swallow(__ex); }
     }
@@ -807,10 +901,27 @@ sealed class HoverDockController
         DockReset(true);
         if (view == ViewRow && card != null)
         {
-            RemoveRowAnim(card);
-            if (RowSkinProgressOf(card) > 0.0005 || RowSkinModeOf(card) != 0) ApplyRowSkinAt(card, 0, 0.0);
+            // v290: 随时打断 + 轻轻退场——从当前实际进度接管回落到 0（不再瞬间清零）；立即取消时才硬复位
+            double cur = RowSkinProgressOf(card);
+            int mode = RowSkinModeOf(card);
+            if (mode == 0) mode = SettingsValue();
+            if (animate)
+            {
+                if (cur > 0.0005 || mode != 0) StartRowAnim(card, mode, cur, 0.0, ms);
+                else { RemoveRowAnim(card); ApplyRowSkinAt(card, 0, 0.0); }
+            }
+            else
+            {
+                RemoveRowAnim(card);
+                ApplyRowSkinAt(card, 0, 0.0);
+            }
         }
-        if (icon != null) IconScale(icon, 1.0, ms);
+        else if (icon != null)
+        {
+            // v290: 缩放/位移都从当前实际值平滑回落（轻轻退场，短于入场）
+            IconScale(icon, 1.0, ms);
+            LandHop(icon, ms);
+        }
         if (card != null)
         {
             try { Panel.SetZIndex(card, 0); } catch (Exception __ex) { Log.Swallow(__ex); }
@@ -900,8 +1011,8 @@ sealed class HoverDockController
     // v132: 按视图算生效计划——放大档位对网格/单行/双行/紧凑/工作台全部生效；位移恒 0
     internal static void ViewPlanProbe(int view, int hoverScale, out double iconScale, out double shift)
     {
-        // v288: 网格/紧凑/工作台/列表行统一为图标弹性放大倍率（1.26/1.15/1.0），邻项位移恒 0
-        iconScale = ScaleOf(hoverScale);
+        // v290: 按视图分层——网格/工作台 1.26/1.15、紧凑 1.20/1.12、单行双行整行 1.16/1.10，邻项位移恒 0
+        iconScale = ScaleForView(view, hoverScale);
         shift = 0.0;
     }
 
@@ -999,7 +1110,7 @@ sealed class HoverDockController
     FrameworkElement _demoCard;
     FrameworkElement _demoIcon;
     int _demoView = -1;       // 演示强制视图（0 网格 / 1 单行 / 2 双行 / 3 紧凑；-1 不强制）
-    int _demoViewCode = 0;    // HoverDock 视图码（0 卡片 / 1 工作台 / 2 列表行）
+    int _demoViewCode = 0;    // HoverDock 视图码（0 卡片 / 1 工作台 / 2 列表行 / 3 紧凑）
     bool _demoTabTried;
     bool _demoViewApplied;
 
@@ -1009,7 +1120,7 @@ sealed class HoverDockController
         _demoView = -1;
         _demoViewCode = ViewCard;
         if (m == "wb") { _demoMode = "wb"; _demoViewCode = ViewWb; }
-        else if (m == "compact") { _demoMode = "compact"; _demoView = 3; }
+        else if (m == "compact") { _demoMode = "compact"; _demoView = 3; _demoViewCode = ViewCompact; }
         else if (m == "row1") { _demoMode = "row1"; _demoView = 1; _demoViewCode = ViewRow; }
         else if (m == "row2") { _demoMode = "row2"; _demoView = 2; _demoViewCode = ViewRow; }
         else if (m == "rowthumb" || m == "rowthumb1") { _demoMode = "rowthumb1"; _demoView = 1; _demoViewCode = ViewRow; }
@@ -1083,7 +1194,7 @@ sealed class HoverDockController
             + " key=" + k + " scale=" + scx.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
             + "/" + scy.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
             + " push=removed"
-            + " reduced=" + Fx.ReducedMotion + " msIn=" + (_demoViewCode == ViewRow ? RowInMs : InMs) + " msOut=" + (_demoViewCode == ViewRow ? RowOutMs : OutMs)
+            + " reduced=" + Fx.ReducedMotion + " msIn=" + (_demoViewCode == ViewRow ? RowInMs : HopInMs) + " msOut=" + (_demoViewCode == ViewRow ? RowOutMs : OutMs)
             + " hoverScale=" + hdScale;
     }
 
@@ -1257,10 +1368,10 @@ sealed class HoverDockController
                 _demoCard = mid;
                 _demoIcon = icon;
                 if (!string.IsNullOrEmpty(_demoOut)) Shot(_demoOut + "-before.png");
-                Activate(mid, icon, _demoViewCode, _demoViewCode == ViewRow ? RowInMs : InMs);
+                Activate(mid, icon, _demoViewCode, HopInMs);
                 Shot(_demoOut + "-enter0.png");
                 _demoPhase = 1;
-                _demoWait = Environment.TickCount + 700;
+                _demoWait = Environment.TickCount + (_demoViewCode == ViewRow ? RowInMs : HopInMs) + 150;
                 return;
             }
             if (_demoPhase == 1)
