@@ -275,6 +275,29 @@ class DeskApp : IDrawerHost
         }
         if (S.HideIcons) SetIconsHidden(true);
         if (S.AutoStart) SetAutostart(true);
+        // v292: 登录计划任务以 --autostart 启动——启动阶段临时提高进程优先级，15 秒稳定后恢复 Normal
+        if (Autostart.LaunchFlag)
+        {
+            try
+            {
+                Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.AboveNormal;
+                Log.Write("autostart priority boost");
+            }
+            catch (Exception __ex) { Log.Swallow(__ex); }
+            DispatcherTimer boostTimer = new DispatcherTimer();
+            boostTimer.Interval = TimeSpan.FromSeconds(15);
+            boostTimer.Tick += delegate
+            {
+                boostTimer.Stop();
+                try
+                {
+                    Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.Normal;
+                    Log.Write("autostart priority normal");
+                }
+                catch (Exception __ex) { Log.Swallow(__ex); }
+            };
+            boostTimer.Start();
+        }
         _watchdog = new DispatcherTimer();
         _watchdog.Interval = TimeSpan.FromSeconds(2);
         _watchdog.Tick += Watchdog;

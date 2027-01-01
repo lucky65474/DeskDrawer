@@ -15,12 +15,18 @@ using System.Windows.Threading;
 /// 常量、DP 与自检探针的对外名称由 DrawerWindow（HoverDock.cs 薄壳）保留别名。</summary>
 sealed class HoverDockController
 {
-    internal const double Scale = 1.26;      // 图标/缩略图放大倍数（标准，1.2–1.3×）
-    internal const double ScaleLight = 1.15; // v116: 轻微档放大倍数
-    internal const double CompactScale = 1.20;      // v290: 紧凑标准档（1.18–1.20×）
-    internal const double CompactScaleLight = 1.12; // v290: 紧凑轻微档
-    internal const int InMs = 150;           // 图标缩放基础时长（保留；跳动的缩放用 HopScaleMs）
-    internal const int OutMs = 170;          // 移出还原时长（轻轻退场：短于入场）
+    internal const double Scale = 1.10;      // v292: 停稳轻抬标准档（全视图统一）
+    internal const double ScaleLight = 1.06; // v292: 轻微档放大倍数
+    internal const double CompactScale = 1.10;      // v292: 全视图统一 1.10×
+    internal const double CompactScaleLight = 1.06; // v292: 全视图统一 1.06×
+    internal const int InMs = 170;           // v292: 停稳轻抬入场时长（ease-out）
+    internal const int OutMs = 140;          // v292: 移走缓出回落（短于入场）
+    internal const int LiftInMs = 170;       // v292: 入场 170ms
+    internal const int LiftOutMs = 140;      // v292: 退场 140ms
+    internal const int DwellMs = 120;        // v292: 停稳判定时长
+    internal const int SettleQuietMs = 60;   // v292: 距最后一次指针移动至少 60ms
+    internal const double LiftStd = 4.0;     // v292: 标准档上移 4 DIP
+    internal const double LiftLight = 2.0;   // v292: 轻微档上移 2 DIP
     // v290: 悬停动效分层——网格/工作台/紧凑图标原地跳起再落回（慢节奏），单行/双行只做整行布局微涨、图标不跳
     internal const int HopInMs = 950;        // v291c: 单段超慢跳总时长（上浮 62% + 稍快的柔落 38%，帧同步引擎驱动）
     internal const int HopScaleMs = 520;     // v291c: 跳动伴随的平滑放大时长（入场缓出，和上浮同拍）
@@ -90,6 +96,12 @@ sealed class HoverDockController
     static readonly Stopwatch DockClock = Stopwatch.StartNew();
     double _dockLastSec = -1.0;
     bool _dockHooked;
+    // v292: 停稳判定——指针进入后停留 ≥DwellMs 且已静下来才触发；快扫经过不触发
+    DispatcherTimer _dwellTimer;
+    FrameworkElement _pendingCard, _pendingIcon;
+    int _pendingView;
+    double _dwellStartMs, _lastPointerMoveMs;
+    readonly Stopwatch _pointerClock = Stopwatch.StartNew();
 
     internal HoverDockController(IHoverDockHost h) { _h = h; }
 
@@ -117,14 +129,26 @@ sealed class HoverDockController
         return RowScale;
     }
 
-    // v290: 视图档位倍率——网格/工作台 1.26/1.15；紧凑 1.20/1.12；单行/双行整行 1.16/1.10（不跳）
+    // v292: 所有视图统一——标准 1.10× / 轻微 1.06× / 关 1.0×
     internal static double ScaleForView(int view, int hoverScale)
     {
         int v = Settings.NormalizeHoverScale(hoverScale);
-        if (v == 0) return 1.0;
-        if (view == ViewRow) return RowScaleOf(v);
-        if (view == ViewCompact) return v == 1 ? CompactScaleLight : CompactScale;
-        return ScaleOf(v);
+        return v == 0 ? 1.0 : (v == 1 ? ScaleLight : Scale);
+    }
+
+    internal static double LiftOf(int hoverScale)
+    {
+        int v = Settings.NormalizeHoverScale(hoverScale);
+        if (v == 0) return 0.0;
+        return v == 1 ? LiftLight : LiftStd;
+    }
+
+    internal static double LiftForView(int view, int hoverScale) { return LiftOf(hoverScale); }
+
+    // v292: 停稳判定纯函数（自检/QA）：进入已满 DwellMs 且距最后移动已满 SettleQuietMs
+    internal static bool DwellReady(double sinceEnterMs, double sinceMoveMs)
+    {
+        return sinceEnterMs >= DwellMs && sinceMoveMs >= SettleQuietMs;
     }
 
     // v234: 列表行布局度量（0 关 / 1 轻微 / 2 标准）——CardBuildController 的悬停皮肤按这些值真排版
@@ -373,11 +397,19 @@ sealed class HoverDockController
         }
     }
 
-    static void StartIconEnter(FrameworkElement icon, double scale, int ms, int view)
+    static void SetIconState(FrameworkElement icon, double scale, double y)
     {
-        int dur = HopDur(ms);
-        if (dur <= 0) return;
-        double size = icon.ActualHeight > 4.0 ? icon.ActualHeight : icon.Height;
+        if (icon == null) return;
+        ScaleTransform st = Fx.EnsureScale(icon);
+        TranslateTransform tt = Fx.EnsureTranslate(icon);
+        icon.RenderTransformOrigin = Origin;
+        StopWpfIconAnimations(st, tt, scale, y);
+        RemoveIconAnim(icon);
+    }
+
+    static void StartIconEnter(FrameworkElement icon, double scale, double lift, int dur)
+    {
+        if (icon == null) return;
         ScaleTransform st = Fx.EnsureScale(icon);
         TranslateTransform tt = Fx.EnsureTranslate(icon);
         icon.RenderTransformOrigin = Origin;
@@ -388,12 +420,9 @@ sealed class HoverDockController
         IconAnim a = new IconAnim();
         a.Icon = icon; a.St = st; a.Tt = tt; a.Entering = true;
         a.FromScale = curX; a.ToScale = scale;
-        a.FromY = curY; a.ToY = 0.0; a.PeakY = -HopPxForView(view, size);
+        a.FromY = curY; a.ToY = -lift;
         a.StartMs = IconClock.Elapsed.TotalMilliseconds;
-        a.UpMs = dur * HopUpFrac; if (a.UpMs < 1.0) a.UpMs = 1.0;
-        a.DownMs = dur - a.UpMs; if (a.DownMs < 1.0) a.DownMs = 1.0;
-        a.DurMs = a.UpMs + a.DownMs;
-        a.ScaleMs = HopDur(Math.Min(HopScaleMs, ms)); if (a.ScaleMs < 1.0) a.ScaleMs = 1.0;
+        a.DurMs = dur;
         IconAnims.Add(a);
         HookIconLoop();
         if (IconTraceOn() && IconAnims.Count == 1) _iconTraceStartMs = a.StartMs;
@@ -403,16 +432,10 @@ sealed class HoverDockController
     {
         if (icon == null) return;
         int dur = HopDur(ms);
+        if (dur <= 0) { SetIconState(icon, 1.0, 0.0); return; }
         ScaleTransform st = Fx.EnsureScale(icon);
         TranslateTransform tt = Fx.EnsureTranslate(icon);
         icon.RenderTransformOrigin = Origin;
-        if (dur <= 0)
-        {
-            RemoveIconAnim(icon);
-            IconScale(icon, 1.0, 0);
-            LandHop(icon, 0);
-            return;
-        }
         double curX = ReadFinite(st != null ? st.ScaleX : 1.0, 1.0);
         double curY = ReadFinite(tt != null ? tt.Y : 0.0, 0.0);
         if (Math.Abs(curX - 1.0) < 0.0005 && Math.Abs(curY) < 0.0005)
@@ -456,22 +479,13 @@ sealed class HoverDockController
             if (el < 0.0) el = 0.0;
             if (a.Entering)
             {
-                double sT = a.ScaleMs <= 0.0 ? 1.0 : Clamp01(el / a.ScaleMs);
-                double sc = a.FromScale + (a.ToScale - a.FromScale) * EaseOut(sT);
+                // v292: 停稳轻抬——单段 ease-out 到目标并停住（不回弹、不落回）
+                double p = Clamp01(a.DurMs <= 0.0 ? 1.0 : el / a.DurMs);
+                double ease = EaseOut(p);
+                double sc = a.FromScale + (a.ToScale - a.FromScale) * ease;
                 a.St.ScaleX = sc; a.St.ScaleY = sc;
-                double y;
-                if (el <= a.UpMs)
-                {
-                    double p = Clamp01(a.UpMs <= 0.0 ? 1.0 : el / a.UpMs);
-                    y = a.FromY + (a.PeakY - a.FromY) * HopRiseEase(p);
-                }
-                else
-                {
-                    double p = Clamp01(a.DownMs <= 0.0 ? 1.0 : (el - a.UpMs) / a.DownMs);
-                    y = a.PeakY + (a.ToY - a.PeakY) * HopFallEase(p);
-                }
-                a.Tt.Y = y;
-                if (el >= a.DurMs && el >= a.ScaleMs)
+                a.Tt.Y = a.FromY + (a.ToY - a.FromY) * ease;
+                if (p >= 1.0)
                 {
                     a.St.ScaleX = a.ToScale; a.St.ScaleY = a.ToScale; a.Tt.Y = a.ToY;
                     IconAnims.RemoveAt(i);
@@ -565,6 +579,26 @@ sealed class HoverDockController
         ElementScale(icon, scale, ms, Origin);
     }
 
+    internal static void IconEnter(FrameworkElement icon, double scale, double lift, int ms)
+    {
+        if (icon == null) return;
+        if (lift < 0.0) lift = 0.0;
+        // 开发验收钩子：仅用于截图峰值（默认零行为）
+        if (Environment.GetEnvironmentVariable("DESKDRAWER_HOVER_DOCK_HOP_HOLD") == "1")
+        {
+            SetIconState(icon, scale, -lift);
+            return;
+        }
+        int dur = HopDur(ms);
+        if (dur <= 0) { SetIconState(icon, scale, -lift); return; }
+        StartIconEnter(icon, scale, lift, dur);
+    }
+
+    internal static void IconExit(FrameworkElement icon, int ms)
+    {
+        StartIconExit(icon, ms);
+    }
+
     internal static void IconHop(FrameworkElement icon, double scale, int ms)
     {
         IconHop(icon, scale, ms, ViewCard);
@@ -572,32 +606,7 @@ sealed class HoverDockController
 
     internal static void IconHop(FrameworkElement icon, double scale, int ms, int view)
     {
-        if (icon == null) return;
-        double size = icon.ActualHeight > 4.0 ? icon.ActualHeight : icon.Height;
-        double hop = HopPxForView(view, size);
-        // 保证 TransformGroup 子项顺序为 [ScaleTransform, TranslateTransform]（自检与外部依赖此顺序）
-        Fx.EnsureScale(icon);
-        TranslateTransform tt = Fx.EnsureTranslate(icon);
-        // 开发验收钩子：仅用于截图峰值（默认零行为）
-        if (Environment.GetEnvironmentVariable("DESKDRAWER_HOVER_DOCK_HOP_HOLD") == "1")
-        {
-            RemoveIconAnim(icon);
-            IconScale(icon, scale, 0);
-            tt.BeginAnimation(TranslateTransform.YProperty, null);
-            tt.Y = -hop;
-            return;
-        }
-        int dur = Fx.Dur(ms);
-        if (dur <= 0)
-        {
-            RemoveIconAnim(icon);
-            IconScale(icon, scale, 0);
-            tt.BeginAnimation(TranslateTransform.YProperty, null);
-            tt.Y = 0.0;
-            return;
-        }
-        // v291c: 帧同步单段慢跳——缩放/位移同一渲染帧推进，首帧从当前实际值接管，上浮慢、回落稍快、全程亚像素
-        StartIconEnter(icon, scale, ms, view);
+        IconEnter(icon, scale, LiftForView(view, 2), ms);
     }
 
     internal static void LandHop(FrameworkElement icon, int ms)
@@ -1020,7 +1029,7 @@ sealed class HoverDockController
         if (tt != null) { tt.X = 0; tt.Y = 0; }
     }
 
-    static ScaleTransform FindScale(FrameworkElement el)
+    internal static ScaleTransform FindScale(FrameworkElement el)
     {
         if (el == null) return null;
         Transform t = el.RenderTransform;
@@ -1083,8 +1092,81 @@ sealed class HoverDockController
     {
         if (card == null) return;
         MarkTarget(icon);
-        card.MouseEnter += delegate { if (view == ViewRow) SetRowHalo(card, true); Enter(card, icon, view); };
-        card.MouseLeave += delegate { if (view == ViewRow) SetRowHalo(card, false); Leave(card); };
+        card.MouseEnter += delegate
+        {
+            if (view == ViewRow) SetRowHalo(card, true);
+            RequestEnter(card, icon, view);
+        };
+        card.MouseMove += delegate
+        {
+            _lastPointerMoveMs = _pointerClock.Elapsed.TotalMilliseconds;
+        };
+        card.MouseLeave += delegate
+        {
+            CancelPending();
+            if (view == ViewRow) SetRowHalo(card, false);
+            Leave(card);
+        };
+    }
+
+    void EnsureDwellTimer()
+    {
+        if (_dwellTimer != null) return;
+        _dwellTimer = new DispatcherTimer();
+        _dwellTimer.Tick += DwellTick;
+    }
+
+    void CancelPending()
+    {
+        if (_dwellTimer != null) _dwellTimer.Stop();
+        _pendingCard = null;
+        _pendingIcon = null;
+        _pendingView = 0;
+    }
+
+    // v292: 指针进入先等停稳（≥DwellMs 且已静止 ≥SettleQuietMs），快扫经过不触发任何动画
+    void RequestEnter(FrameworkElement card, FrameworkElement icon, int view)
+    {
+        if (card == null) return;
+        if (_h.HoverBlocked(view)) return;
+        if (SettingsValue() == 0)
+        {
+            if (_card != null) ResetVisual(true);
+            return;
+        }
+        if (ReferenceEquals(card, _card)) { CancelPending(); return; }
+        CancelPending();
+        _pendingCard = card;
+        _pendingIcon = icon;
+        _pendingView = view;
+        double now = _pointerClock.Elapsed.TotalMilliseconds;
+        _dwellStartMs = now;
+        _lastPointerMoveMs = now;
+        EnsureDwellTimer();
+        _dwellTimer.Interval = TimeSpan.FromMilliseconds(DwellMs);
+        _dwellTimer.Start();
+    }
+
+    void DwellTick(object sender, EventArgs e)
+    {
+        if (_pendingCard == null) { if (_dwellTimer != null) _dwellTimer.Stop(); return; }
+        double now = _pointerClock.Elapsed.TotalMilliseconds;
+        if (!DwellReady(now - _dwellStartMs, now - _lastPointerMoveMs))
+        {
+            double wait = DwellMs - (now - _dwellStartMs);
+            double quietWait = SettleQuietMs - (now - _lastPointerMoveMs);
+            if (quietWait > wait) wait = quietWait;
+            if (wait < 20.0) wait = 20.0;
+            if (_dwellTimer != null) _dwellTimer.Interval = TimeSpan.FromMilliseconds(wait);
+            return;
+        }
+        FrameworkElement card = _pendingCard;
+        FrameworkElement icon = _pendingIcon;
+        int view = _pendingView;
+        CancelPending();
+        if (_h.HoverBlocked(view) || SettingsValue() == 0) return;
+        try { if (!card.IsMouseOver) return; } catch (Exception __ex) { Log.Swallow(__ex); return; }
+        Enter(card, icon, view);
     }
 
     static FrameworkElement FindIcon(DependencyObject root)
@@ -1124,33 +1206,28 @@ sealed class HoverDockController
             if (_card != null) ResetVisual(true);
             return;
         }
-        if (_card != null) ResetVisual(true);   // v290: 换项时旧项从当前实际值轻轻退场，新项缓入
-        Activate(card, icon, view, view == ViewRow ? RowInMs : HopInMs);
+        if (_card != null) ResetVisual(true);   // v292: 换项时旧项从当前值回落，新项仍需停稳后才轻抬
+        Activate(card, icon, view);
     }
 
-    void Activate(FrameworkElement card, FrameworkElement icon, int view, int ms)
+    void Activate(FrameworkElement card, FrameworkElement icon, int view)
     {
         int scIdx = SettingsValue();
         double scale = ScaleForView(view, scIdx);
+        double lift = LiftForView(view, scIdx);
         if (card == null || scIdx == 0) { ResetVisual(false); return; }
         _card = card;
         _icon = icon;
         _view = view;
         _key = card.Tag as string;
         _scale = scale;
-        // v290: 分层悬停——网格/工作台/紧凑只让图标原地跳起 + 平滑放大（不挤邻项）；
-        // 单行/双行恢复整行布局微涨：图标随行内布局放大，不做额外 TranslateTransform 跳跃，缩略图不跳。
-        if (view == ViewRow)
+        // v292: 只动图标本身（不铺底色、不放大行布局、不推挤邻项）——停稳后 170ms ease-out 到 1.10×/-4 DIP 并停住
+        if (RowSkinModeOf(card) != 0 || RowSkinProgressOf(card) > 0.0005)
         {
-            double from = RowSkinProgressOf(card);
-            StartRowAnim(card, scIdx, from, 1.0, RowInMs);
+            RemoveRowAnim(card);
+            ApplyRowSkinAt(card, 0, 0.0);
         }
-        else
-        {
-            if (RowSkinModeOf(card) != 0 || RowSkinProgressOf(card) > 0.0005) ApplyRowSkinAt(card, 0, 0.0);
-            IconHop(icon, scale, ms > 0 ? ms : HopInMs, view);
-        }
-        DockPlan(card, view, scIdx);
+        IconEnter(icon, scale, lift, LiftInMs);
         try { Panel.SetZIndex(card, 10); } catch (Exception __ex) { Log.Swallow(__ex); }
     }
 
@@ -1165,35 +1242,17 @@ sealed class HoverDockController
         FrameworkElement card = _card;
         FrameworkElement icon = _icon;
         int view = _view;
-        int ms = animate ? (view == ViewRow ? RowOutMs : OutMs) : 0;
+        int ms = animate ? OutMs : 0;
         DockReset(true);
-        if (view == ViewRow && card != null)
+        if (view == ViewRow && card != null && RowSkinProgressOf(card) > 0.0005)
         {
-            // v290: 随时打断 + 轻轻退场——从当前实际进度接管回落到 0（不再瞬间清零）；立即取消时才硬复位
-            double cur = RowSkinProgressOf(card);
-            int mode = RowSkinModeOf(card);
-            if (mode == 0) mode = SettingsValue();
-            if (animate)
-            {
-                if (cur > 0.0005 || mode != 0) StartRowAnim(card, mode, cur, 0.0, ms);
-                else { RemoveRowAnim(card); ApplyRowSkinAt(card, 0, 0.0); }
-            }
-            else
-            {
-                RemoveRowAnim(card);
-                ApplyRowSkinAt(card, 0, 0.0);
-            }
+            RemoveRowAnim(card);
+            ApplyRowSkinAt(card, 0, 0.0);
         }
-        else if (icon != null)
+        if (icon != null)
         {
-            // v291c: 缩放/位移同引擎从当前实际值平滑回落（轻轻退场，短于入场）
-            if (animate) StartIconExit(icon, ms);
-            else
-            {
-                RemoveIconAnim(icon);
-                IconScale(icon, 1.0, 0);
-                LandHop(icon, 0);
-            }
+            // v292: 从当前实际缩放/位移接管，140ms ease-in-out 回落 1.0/0；立即取消时硬复位
+            StartIconExit(icon, ms);
         }
         if (card != null)
         {
@@ -1209,6 +1268,7 @@ sealed class HoverDockController
     // 拖拽/框选/重命名/打开菜单/重建/切页/覆盖层出现时调用：立即取消悬停放大（不动画）
     internal void Cancel(bool log)
     {
+        CancelPending();
         ClearHalo();
         bool had = _card != null;
         string k = _key;
@@ -1223,6 +1283,7 @@ sealed class HoverDockController
     // 设置中心切换「悬停放大」或关闭时调用——清掉当前悬停状态并立即还原布局/图标
     internal void OnSettingChanged()
     {
+        CancelPending();
         ClearHalo();
         bool had = _card != null;
         string k = _key;
@@ -1237,6 +1298,7 @@ sealed class HoverDockController
     internal void OnRecycle(FrameworkElement fe)
     {
         if (fe == null) return;
+        if (ReferenceEquals(_pendingCard, fe)) CancelPending();
         if (ReferenceEquals(_haloCard, fe)) ClearHalo();
         DockClear(fe);
         RemoveRowAnim(fe);
@@ -1286,7 +1348,7 @@ sealed class HoverDockController
     // v132: 按视图算生效计划——放大档位对网格/单行/双行/紧凑/工作台全部生效；位移恒 0
     internal static void ViewPlanProbe(int view, int hoverScale, out double iconScale, out double shift)
     {
-        // v290: 按视图分层——网格/工作台 1.26/1.15、紧凑 1.20/1.12、单行双行整行 1.16/1.10，邻项位移恒 0
+        // v292: 所有视图统一 1.10/1.06/1.0，邻项无任何位移
         iconScale = ScaleForView(view, hoverScale);
         shift = 0.0;
     }
@@ -1449,27 +1511,21 @@ sealed class HoverDockController
 
     string DemoLine(string phase)
     {
-        // v234: 列表行演示无 RenderTransform——用真实宽度比体现布局放大倍率；其余模式仍读图标
-        double scx, scy;
-        if (_demoViewCode == ViewRow && _demoCard != null)
-        {
-            scx = _demoCard.Width / RowBaseWidth;
-            scy = scx;
-        }
-        else
-        {
-            ScaleTransform st = FindScale(_demoIcon);
-            scx = st == null ? 1.0 : st.ScaleX;
-            scy = st == null ? 1.0 : st.ScaleY;
-        }
+        // v292: 所有视图都只动图标本身——读图标缩放与位移
+        ScaleTransform st = FindScale(_demoIcon);
+        double scx = st == null ? 1.0 : st.ScaleX;
+        double scy = st == null ? 1.0 : st.ScaleY;
+        TranslateTransform dtt = FindTranslate(_demoIcon);
+        double ty = dtt == null ? 0.0 : dtt.Y;
         string k = _demoCard == null ? "" : (_demoCard.Tag as string);
         int hdScale = SettingsValue();
         return "hoverdock demo mode=" + _demoMode + " phase=" + phase + " view=" + _demoViewCode
             + " tab=" + _h.HoverTab + " layout=" + _h.HoverViewMode
             + " key=" + k + " scale=" + scx.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
             + "/" + scy.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
-            + " push=removed"
-            + " reduced=" + Fx.ReducedMotion + " msIn=" + (_demoViewCode == ViewRow ? RowInMs : HopInMs) + " msOut=" + (_demoViewCode == ViewRow ? RowOutMs : OutMs)
+            + " lift=" + ty.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
+            + " push=removed dwell=" + DwellMs
+            + " reduced=" + Fx.ReducedMotion + " msIn=" + LiftInMs + " msOut=" + OutMs
             + " hoverScale=" + hdScale;
     }
 
@@ -1643,10 +1699,10 @@ sealed class HoverDockController
                 _demoCard = mid;
                 _demoIcon = icon;
                 if (!string.IsNullOrEmpty(_demoOut)) Shot(_demoOut + "-before.png");
-                Activate(mid, icon, _demoViewCode, HopInMs);
+                Activate(mid, icon, _demoViewCode);
                 Shot(_demoOut + "-enter0.png");
                 _demoPhase = 1;
-                _demoWait = Environment.TickCount + (_demoViewCode == ViewRow ? RowInMs : HopInMs) + 150;
+                _demoWait = Environment.TickCount + LiftInMs + 150;
                 return;
             }
             if (_demoPhase == 1)

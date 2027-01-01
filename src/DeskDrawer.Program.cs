@@ -42,6 +42,9 @@ static class Program
     public static void Main(string[] args)
     {
         Boot("enter");
+            Autostart.LaunchFlag = false;
+            for (int ai = 0; ai < args.Length; ai++)
+                if (string.Equals(args[ai], Autostart.TaskArg, StringComparison.OrdinalIgnoreCase)) Autostart.LaunchFlag = true;
             int applyIdx = UpdateApplier.IndexOfFlag(args);
             if (applyIdx >= 0)
             {
