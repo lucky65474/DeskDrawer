@@ -38,14 +38,34 @@ static class ShelfMigrator
                 return true;
             if (File.Exists(newRoot)) { error = "新位置是一个文件，不是文件夹"; return false; }
             if (File.Exists(oldRoot)) { error = "旧的收纳夹路径是一个文件，不是文件夹"; return false; }
-            if (IsSameOrAncestor(newRoot, oldRoot) || IsSameOrAncestor(oldRoot, newRoot))
+            // 允许新收纳盒位于旧收纳夹内部（例如旧 D:\收纳盒 → 新 D:\收纳盒\DeskDrawer收纳盒：
+            // 用户选旧位置本身作为父文件夹是最自然的迁移方式）。反向（新包含旧）仍拒绝，
+            // 否则会把包含旧收纳夹的整个上级目录当成迁移目标而搬走无关内容。
+            bool targetInsideOld = IsSameOrAncestor(oldRoot, newRoot);
+            if (IsSameOrAncestor(newRoot, oldRoot))
             {
                 error = "新收纳盒不能包含旧收纳夹，也不能与旧收纳夹相同";
                 return false;
             }
+            if (Directory.Exists(newRoot))
+            {
+                try
+                {
+                    if ((File.GetAttributes(newRoot) & FileAttributes.ReparsePoint) != 0)
+                    {
+                        error = "新位置是符号链接或联接，无法迁移";
+                        return false;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    error = "无法读取新位置：" + ex.Message;
+                    return false;
+                }
+            }
             if (Directory.Exists(oldRoot))
             {
-                string link = FindReparsePoint(oldRoot);
+                string link = FindReparsePoint(oldRoot, targetInsideOld ? newRoot : null);
                 if (link != null)
                 {
                     error = "旧收纳夹里有符号链接或联接，自动迁移不安全：" + link;
@@ -96,9 +116,16 @@ static class ShelfMigrator
             }
 
             // 旧目录此时应只剩空目录；仅当确实没有文件时删除，避免误删迁移期间新出现的文件。
+            // 注意：新收纳盒位于旧收纳夹内部时绝不能递归删除旧目录，否则会把新收纳盒和已迁移内容一起删掉；
+            // 此时只清理已迁空、且不在新收纳盒路径上的旧条目（例如搬空后的旧盒文件夹）。
             try
             {
-                if (Directory.Exists(oldRoot))
+                if (targetInsideOld)
+                {
+                    int removed = PruneOldEntries(oldRoot, newRoot, onlyNames);
+                    Log.Write("shelf migrate keep nested-parent old=" + oldRoot + " new=" + newRoot + " removed-empty=" + removed);
+                }
+                else if (Directory.Exists(oldRoot))
                 {
                     string rootOfOld = null;
                     try { rootOfOld = Path.GetPathRoot(oldRoot); } catch { }
@@ -285,7 +312,7 @@ static class ShelfMigrator
         return ok;
     }
 
-    static string FindReparsePoint(string root)
+    static string FindReparsePoint(string root, string skipRoot)
     {
         try
         {
@@ -305,10 +332,58 @@ static class ShelfMigrator
             for (int i = 0; i < subs.Length; i++)
             {
                 if ((subs[i].Attributes & FileAttributes.ReparsePoint) != 0) return subs[i].FullName;
+                // 目标子树不参与迁移，也不应阻止迁移；但目标是祖先/无关路径时仍要继续扫描其他内容。
+                if (!string.IsNullOrEmpty(skipRoot) && IsSameOrAncestor(skipRoot, subs[i].FullName)) continue;
                 stack.Push(subs[i].FullName);
             }
         }
         return null;
+    }
+
+    // 新收纳盒在旧收纳夹内部时：只清理已迁空且不在新收纳盒路径链上的旧顶层条目。
+    // 返回删除的顶层条目数；任何仍有文件/无法删除的条目都会保留下来，不做破坏性删除。
+    static int PruneOldEntries(string oldRoot, string keepRoot, HashSet<string> onlyNames)
+    {
+        int removed = 0;
+        FileSystemInfo[] entries;
+        try { entries = new DirectoryInfo(oldRoot).GetFileSystemInfos(); }
+        catch (Exception ex) { Log.Write("shelf migrate prune-scan-fail " + ex.Message); return 0; }
+        for (int i = 0; i < entries.Length; i++)
+        {
+            FileSystemInfo e = entries[i];
+            if (IsSameOrAncestor(e.FullName, keepRoot)) continue; // 目标自身或目标所在的上级条目，保留
+            if (onlyNames != null && !onlyNames.Contains(e.Name)) continue; // 未勾选的旧内容留在原位置
+            DirectoryInfo di = e as DirectoryInfo;
+            if (di == null) continue; // 仍存在的文件说明未迁走，保留
+            try
+            {
+                if (DeleteIfAllEmpty(di.FullName)) removed++;
+            }
+            catch (Exception ex) { Log.Write("shelf migrate prune-fail " + e.FullName + " · " + ex.Message); }
+        }
+        return removed;
+    }
+
+    static bool DeleteIfAllEmpty(string dir)
+    {
+        DirectoryInfo di;
+        try
+        {
+            if (!Directory.Exists(dir)) return false;
+            di = new DirectoryInfo(dir);
+            if ((di.Attributes & FileAttributes.ReparsePoint) != 0) return false;
+            if (di.GetFiles().Length > 0) return false;
+            DirectoryInfo[] subs = di.GetDirectories();
+            for (int i = 0; i < subs.Length; i++)
+                if (!DeleteIfAllEmpty(subs[i].FullName)) return false;
+            Directory.Delete(dir, false);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Write("shelf migrate prune-dir-fail " + dir + " · " + ex.Message);
+            return false;
+        }
     }
 
     static int CountFiles(string root, HashSet<string> onlyNames, string skipRoot)

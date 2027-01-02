@@ -92,7 +92,7 @@ partial class DrawerWindow
         ShelfMoveWindow win = new ShelfMoveWindow(oldNorm, newNorm, entries, broad, hint);
         bool? ok = null;
         try { ok = win.ShowDialog(); } catch (Exception ex) { Log.Swallow(ex); ok = null; }
-        if (ok == true && !win.Dismissed)
+        if ((ok == true || win.Confirmed) && !win.Dismissed)
         {
             names = win.SelectedNames;
             Log.Write("shelf move dialog ok old=" + oldNorm + " new=" + newNorm + " picked=" + names.Count + "/" + entries.Count + " broad=" + broad);
@@ -125,7 +125,10 @@ partial class DrawerWindow
             if (string.Equals(ShelfPathNorm(s.ShelfOfferFor ?? ""), old, StringComparison.OrdinalIgnoreCase)) return;
             if (_shelfMigrating || JobRunning()) return;
             string newPath;
-            if (ShelfMovePlan.IsBroadLocation(old))
+            string qaParent = Environment.GetEnvironmentVariable("DESKDRAWER_QA_SHELF_PARENT");
+            if (!string.IsNullOrEmpty(qaParent))
+                newPath = ShelfNaming.Combine(qaParent);
+            else if (ShelfMovePlan.IsBroadLocation(old))
                 newPath = ShelfNaming.Combine(old);
             else
                 newPath = ShelfNaming.Combine(ShelfNaming.ParentOf(old));

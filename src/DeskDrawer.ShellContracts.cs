@@ -871,6 +871,8 @@ interface IAutoCollapseHost
 
 interface IWatchHost
 {
+    Dispatcher Dispatcher { get; }
+    bool AutoFocusBlocked { get; }
     string DesktopPath { get; }
     List<FileSystemWatcher> Watchers { get; }
     DispatcherTimer RefreshTimer { get; }
@@ -2849,6 +2851,15 @@ partial class DrawerWindow : IOnboardingHost, IOverlayHost, IMovePickerHost, IAc
 
     // v175-watchctl: IWatchHost
     string IWatchHost.DesktopPath { get { return DesktopPath; } }
+    Dispatcher IWatchHost.Dispatcher { get { return this.Dispatcher; } }
+    bool IWatchHost.AutoFocusBlocked
+    {
+        get
+        {
+            return _overlay != null || _wbOpen || _menuCount > 0 || _boxing
+                || (_search != null && _search.IsKeyboardFocusWithin);
+        }
+    }
     List<FileSystemWatcher> IWatchHost.Watchers { get { return _watchers; } }
     DispatcherTimer IWatchHost.RefreshTimer { get { return _refreshTimer; } }
     bool IWatchHost.RefreshPending { get { return _refreshPending; } set { _refreshPending = value; } }

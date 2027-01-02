@@ -15,6 +15,7 @@ sealed class ShelfMoveWindow : Window
     TextBlock _count;
     Border _go;
     bool _dismissed;
+    bool _confirmed;
 
     public List<string> SelectedNames
     {
@@ -27,6 +28,7 @@ sealed class ShelfMoveWindow : Window
         }
     }
     public bool Dismissed { get { return _dismissed; } }
+    public bool Confirmed { get { return _confirmed; } }
 
     public ShelfMoveWindow(string oldPath, string newPath, List<ShelfMoveEntry> entries, bool broad, string hint)
     {
@@ -43,6 +45,7 @@ sealed class ShelfMoveWindow : Window
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ShowInTaskbar = true;
+        Topmost = true;
         FontFamily = new FontFamily("Microsoft YaHei UI, Segoe UI");
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
 
@@ -129,7 +132,11 @@ sealed class ShelfMoveWindow : Window
         _go.MouseLeftButtonUp += delegate
         {
             if (_entries.Count > 0 && _checked.Count == 0) return; // 不想迁移请点「暂不迁移」
-            Close();
+            // 必须显式设置 DialogResult=true：仅调用 Close() 时 ShowDialog() 返回 false，
+            // 确认会被当成「取消」，迁移请求永远不会开始。
+            _confirmed = true;
+            try { DialogResult = true; }
+            catch { Close(); }
         };
         btns.Children.Add(_go);
         sp.Children.Add(btns);

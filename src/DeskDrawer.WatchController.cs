@@ -108,7 +108,8 @@ void FsChanged(object s, FileSystemEventArgs e)
         if (!IsDesktopWatcher(sender)) return;
         if (e.ChangeType == WatcherChangeTypes.Deleted)
         {
-            _pendingNewFiles.Remove(e.FullPath);
+            Dispatcher d = _h.Dispatcher;
+            if (d != null) d.BeginInvoke(new Action(delegate { _pendingNewFiles.Remove(e.FullPath); }));
             return;
         }
         if (e.ChangeType == WatcherChangeTypes.Created) TrackDesktopCandidate(e.FullPath);
@@ -117,9 +118,37 @@ void FsChanged(object s, FileSystemEventArgs e)
     void TrackDesktopRename(object sender, RenamedEventArgs e)
     {
         if (!IsDesktopWatcher(sender)) return;
-        _pendingNewFiles.Remove(e.OldFullPath);
-        // 下载器通常先写 .crdownload/.part 等临时名，完成后再改名成正式文件
-        if (IsTransientDesktopPath(e.OldFullPath)) TrackDesktopCandidate(e.FullPath);
+        try
+        {
+            // 重命名事件在新路径不属于桌面时是“移出桌面”，不触发自动打开
+            if (!IsDirectChildOf(e.FullPath, _h.DesktopPath)) return;
+            bool oldInside = IsDirectChildOf(e.OldFullPath, _h.DesktopPath);
+            // 下载器通常先写 .crdownload/.part 等临时名，完成后再改名成正式文件；
+            // 同盘从桌面外移动进来时也可能只收到 Renamed（旧路径在桌面外）。
+            if (oldInside && !IsTransientDesktopPath(e.OldFullPath)) return;
+            Dispatcher d = _h.Dispatcher;
+            if (d != null) d.BeginInvoke(new Action(delegate
+            {
+                _pendingNewFiles.Remove(e.OldFullPath);
+                TrackDesktopCandidate(e.FullPath);
+            }));
+            else { _pendingNewFiles.Remove(e.OldFullPath); TrackDesktopCandidate(e.FullPath); }
+        }
+        catch { }
+    }
+
+    internal static bool IsDirectChildOf(string path, string dir)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(dir)) return false;
+            string p = Path.GetFullPath(path);
+            string d = Path.GetFullPath(dir).TrimEnd('\\', '/');
+            string pd = Path.GetDirectoryName(p);
+            if (pd == null) return false;
+            return string.Equals(pd.TrimEnd('\\', '/'), d, StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
     }
 
     internal static bool IsTransientDesktopPath(string path)
@@ -140,10 +169,17 @@ void FsChanged(object s, FileSystemEventArgs e)
 
     void TrackDesktopCandidate(string path)
     {
+        // FileSystemWatcher 回调在线程池线程：统一切回 UI 线程，保证状态与计时器安全
+        Dispatcher d = _h.Dispatcher;
+        if (d != null && !d.CheckAccess())
+        {
+            d.BeginInvoke(new Action(delegate { TrackDesktopCandidate(path); }));
+            return;
+        }
         try
         {
             if (string.IsNullOrEmpty(path)) return;
-            if (_h.DrawerVisible) return;
+            if (_h.AutoFocusBlocked) return;
             if (_h.SelfDrag || _h.DragArmed || _h.JobRunning() || _h.RenamingKey != null || _h.RenameItem != null) return;
             Settings s = _h.App != null ? _h.App.S : null;
             if (s == null || !s.AutoOpenNewFile) return;
@@ -172,7 +208,7 @@ void FsChanged(object s, FileSystemEventArgs e)
                 if (_newFileTimer != null) _newFileTimer.Stop();
                 return;
             }
-            if (_h.DrawerVisible)
+            if (_h.AutoFocusBlocked)
             {
                 _pendingNewFiles.Clear();
                 if (_newFileTimer != null) _newFileTimer.Stop();

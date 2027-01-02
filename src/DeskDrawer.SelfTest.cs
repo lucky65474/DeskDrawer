@@ -219,6 +219,7 @@ static partial class SelfTest
         Group("v280-glassreveal", V280GlassRevealTests);
         Group("v281-shelfmigrate", delegate { V281ShelfMigrationTests(tmp); });
         Group("v293-shelfplan", delegate { V293ShelfPlanTests(tmp); });
+        Group("v302-nestedmigrate", delegate { V302NestedMigrateTests(tmp); });
         Group("v1.1-onboarding", V100OnboardingTests);
         Group("v283-stability", V283StabilityTests);
         Group("v284-handle-spring", V284HandleSpringTests);
@@ -2311,7 +2312,7 @@ static partial class SelfTest
     // ================= v283: 开关/工作台反复切换稳定性 =================
     static void V283StabilityTests()
     {
-        Chk("v283 buildtag", Core.BuildTag.StartsWith("v283") || Core.BuildTag.StartsWith("v284") || Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.3") || Core.BuildTag.StartsWith("v1.1.4") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0"));
+        Chk("v283 buildtag", Core.BuildTag.StartsWith("v283") || Core.BuildTag.StartsWith("v284") || Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.3") || Core.BuildTag.StartsWith("v1.1.4") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1"));
         Chk("v283 layout transition api", typeof(DrawerWindow).GetMethod("IsLayoutTransitioning",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance) != null);
         Chk("v283 wb tween contract", typeof(IWorkbenchWindowHost).GetProperty("WbTweening") != null
@@ -2327,7 +2328,7 @@ static partial class SelfTest
     // ================= v284: 拉手回退 1.1.2 前 + 加宽弹性展开 =================
     static void V284HandleSpringTests()
     {
-        Chk("v284 buildtag", Core.BuildTag.StartsWith("v284") || Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.4") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0"));
+        Chk("v284 buildtag", Core.BuildTag.StartsWith("v284") || Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.4") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1"));
         Chk("v284 handle idle size", Math.Abs(HandleWindow.ThinW - 5.0) < 0.001 && Math.Abs(HandleWindow.ThinH - 56.0) < 0.001);
         Chk("v284 handle open size", Math.Abs(HandleWindow.OpenW - 14.0) < 0.001 && Math.Abs(HandleWindow.OpenH - 104.0) < 0.001);
         Chk("v284 handle spring endpoints", HandleWindow.SpringPosition(0.0) == 0.0 && HandleWindow.SpringPosition(1.0) == 1.0);
@@ -2349,7 +2350,7 @@ static partial class SelfTest
     // ================= v285: 工作台切换滚动条不提前闪现 =================
     static void V285WbScrollTests()
     {
-        Chk("v285 buildtag", Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0"));
+        Chk("v285 buildtag", Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1"));
         Chk("v285 workbench scrollbars hidden", WorkbenchLayoutController.WbVerticalBarVisibility == System.Windows.Controls.ScrollBarVisibility.Hidden);
         int t1 = ScrollFx.BeginTransition("test1");
         Chk("v285 suppress on", ScrollFx.TransitionSuppressed);
@@ -2393,7 +2394,7 @@ static partial class SelfTest
     // ================= v288/v289: 悬停原地纵向跳起 + 去挤压 + 工作台就近预览 =================
     static void V288HoverBounceTests()
     {
-        Chk("v293 buildtag", Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2"));
+        Chk("v293 buildtag", Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1") || Core.BuildTag.StartsWith("v1.2"));
         Chk("v292 dwell 120ms quiet 60ms", HoverDockController.DwellMs == 120 && HoverDockController.SettleQuietMs == 60);
         Chk("v292 dwell gate fast sweep skip", !HoverDockController.DwellReady(80, 80) && !HoverDockController.DwellReady(119, 80)
             && !HoverDockController.DwellReady(150, 20) && HoverDockController.DwellReady(120, 60) && HoverDockController.DwellReady(200, 61));
@@ -2467,7 +2468,7 @@ static partial class SelfTest
 
     static void V286BounceHoverTests()
     {
-        Chk("v286 buildtag", Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0"));
+        Chk("v286 buildtag", Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1"));
         Chk("v286 edge at top", ScrollFx.AtEdge(0.0, 600.0, 120));
         Chk("v286 edge at bottom", ScrollFx.AtEdge(600.0, 600.0, -120));
         Chk("v286 not at edge", !ScrollFx.AtEdge(300.0, 600.0, -120) && !ScrollFx.AtEdge(300.0, 600.0, 120));
@@ -2589,10 +2590,11 @@ static partial class SelfTest
         string nestedOld = Path.Combine(root, "nested");
         Directory.CreateDirectory(nestedOld);
         File.WriteAllText(Path.Combine(nestedOld, "x.txt"), "x");
-        bool guard = ShelfMigrator.Migrate(nestedOld, Path.Combine(nestedOld, "child"), null, null,
+        bool nestedOk = ShelfMigrator.Migrate(nestedOld, Path.Combine(nestedOld, "child"), null, null,
             out moved, out renamed, out error, out rolledBack);
-        Chk("shelf migrate rejects nested", !guard && !string.IsNullOrEmpty(error)
-            && File.Exists(Path.Combine(nestedOld, "x.txt")));
+        Chk("shelf migrate allows new inside old", nestedOk && error == null
+            && File.Exists(Path.Combine(nestedOld, "child", "x.txt"))
+            && Directory.Exists(nestedOld));
 
         string missingOld = Path.Combine(root, "gone");
         string freshNew = Path.Combine(root, "fresh");
@@ -2663,6 +2665,96 @@ static partial class SelfTest
             && GlassLive.PointerAlpha(0.001) >= 0.25
             && Math.Abs(GlassLive.PointerAlpha(0.1) - 0.70) < 0.0001
             && GlassLive.PointerAlpha(0.06) > GlassLive.PointerAlpha(0.033));
+    }
+
+    // v302: 迁移到旧收纳夹内部的新收纳盒（如 D:\收纳盒 → D:\收纳盒\DeskDrawer收纳盒）必须可用且不误删。
+    static void V302NestedMigrateTests(string tmp)
+    {
+        string root = Path.Combine(tmp, "v302nested");
+        if (Directory.Exists(root)) Directory.Delete(root, true);
+        Directory.CreateDirectory(root);
+
+        string old1 = Path.Combine(root, "收纳盒");
+        string new1 = Path.Combine(old1, "DeskDrawer收纳盒");
+        Directory.CreateDirectory(Path.Combine(old1, "学习"));
+        Directory.CreateDirectory(Path.Combine(old1, "工具", "sub"));
+        Directory.CreateDirectory(Path.Combine(old1, "空盒"));
+        File.WriteAllText(Path.Combine(old1, "学习", "a.txt"), "A");
+        File.WriteAllText(Path.Combine(old1, "学习", "b.txt"), "B");
+        File.WriteAllText(Path.Combine(old1, "工具", "sub", "c.txt"), "C");
+        File.WriteAllText(Path.Combine(old1, "桌面文件.txt"), "D");
+
+        bool broad;
+        List<ShelfMoveEntry> plan = ShelfMovePlan.Scan(old1, new1, out broad);
+        Chk("v302 nested plan lists old boxes", !broad && plan.Count == 4
+            && plan.Find(delegate(ShelfMoveEntry e) { return e.Name == "学习"; }) != null
+            && plan.Find(delegate(ShelfMoveEntry e) { return e.Name == "DeskDrawer收纳盒"; }) == null);
+
+        int moved, renamed; string error; bool rolledBack;
+        bool ok = ShelfMigrator.Migrate(old1, new1, null, null, out moved, out renamed, out error, out rolledBack);
+        Chk("v302 nested migrate ok", ok && error == null && moved == 4 && renamed == 0 && !rolledBack);
+        Chk("v302 nested files inside new shelf", File.Exists(Path.Combine(new1, "学习", "a.txt"))
+            && File.Exists(Path.Combine(new1, "学习", "b.txt"))
+            && File.Exists(Path.Combine(new1, "工具", "sub", "c.txt"))
+            && File.Exists(Path.Combine(new1, "桌面文件.txt"))
+            && Directory.Exists(Path.Combine(new1, "空盒")));
+        Chk("v302 nested keeps new shelf and cleans old", Directory.Exists(old1) && Directory.Exists(new1)
+            && !Directory.Exists(Path.Combine(old1, "学习"))
+            && !Directory.Exists(Path.Combine(old1, "工具"))
+            && !Directory.Exists(Path.Combine(old1, "空盒"))
+            && !File.Exists(Path.Combine(old1, "桌面文件.txt")));
+
+        // 只勾选部分旧条目：未勾选的留在原位置，旧的已迁空条目清理，新收纳盒保留。
+        string old2 = Path.Combine(root, "pickold");
+        string new2 = Path.Combine(old2, "DeskDrawer收纳盒");
+        Directory.CreateDirectory(Path.Combine(old2, "搬走"));
+        Directory.CreateDirectory(Path.Combine(old2, "留下"));
+        File.WriteAllText(Path.Combine(old2, "搬走", "a.txt"), "A2");
+        File.WriteAllText(Path.Combine(old2, "留下", "b.txt"), "B2");
+        HashSet<string> only = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        only.Add("搬走");
+        ok = ShelfMigrator.Migrate(old2, new2, null, null, out moved, out renamed, out error, out rolledBack, only);
+        Chk("v302 nested whitelist keeps unselected", ok && moved == 1
+            && File.Exists(Path.Combine(new2, "搬走", "a.txt"))
+            && !Directory.Exists(Path.Combine(old2, "搬走"))
+            && File.Exists(Path.Combine(old2, "留下", "b.txt"))
+            && Directory.Exists(old2));
+
+        // 新收纳盒已存在且同名文件冲突：自动改名保留双方，旧目录清理不能误删新收纳盒。
+        string old3 = Path.Combine(root, "confold");
+        string new3 = Path.Combine(old3, "DeskDrawer收纳盒");
+        Directory.CreateDirectory(Path.Combine(old3, "学习"));
+        Directory.CreateDirectory(Path.Combine(new3, "学习"));
+        File.WriteAllText(Path.Combine(old3, "学习", "x.txt"), "NEW");
+        File.WriteAllText(Path.Combine(new3, "学习", "x.txt"), "OLD");
+        ok = ShelfMigrator.Migrate(old3, new3, null, null, out moved, out renamed, out error, out rolledBack);
+        Chk("v302 nested conflict renames", ok && moved == 1 && renamed == 1
+            && File.ReadAllText(Path.Combine(new3, "学习", "x.txt")) == "OLD"
+            && File.ReadAllText(Path.Combine(new3, "学习", "x (2).txt")) == "NEW"
+            && !Directory.Exists(Path.Combine(old3, "学习")));
+
+        // 反向嵌套（新位置包含旧收纳夹）仍然拒绝。
+        string wrap = Path.Combine(root, "wrap");
+        string old4 = Path.Combine(wrap, "inner");
+        Directory.CreateDirectory(old4);
+        File.WriteAllText(Path.Combine(old4, "keep.txt"), "K");
+        ok = ShelfMigrator.Migrate(old4, wrap, null, null, out moved, out renamed, out error, out rolledBack);
+        Chk("v302 new containing old rejected", !ok && error != null
+            && File.Exists(Path.Combine(old4, "keep.txt")) && Directory.Exists(old4));
+
+        // 嵌套迁移失败时回滚：旧文件回原位，本次新建的新收纳盒不残留内容。
+        string old5 = Path.Combine(root, "failold");
+        string new5 = Path.Combine(old5, "DeskDrawer收纳盒");
+        Directory.CreateDirectory(old5);
+        File.WriteAllText(Path.Combine(old5, "a.txt"), "A5");
+        File.WriteAllText(Path.Combine(old5, "z.txt"), "Z5");
+        using (FileStream hold = new FileStream(Path.Combine(old5, "z.txt"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            ok = ShelfMigrator.Migrate(old5, new5, null, null, out moved, out renamed, out error, out rolledBack);
+        }
+        Chk("v302 nested rollback keeps files", !ok && rolledBack
+            && File.Exists(Path.Combine(old5, "a.txt")) && File.Exists(Path.Combine(old5, "z.txt"))
+            && (!Directory.Exists(new5) || Directory.GetFileSystemEntries(new5).Length == 0));
     }
 
     // ================= v139-selwobble: 选中反馈改为图标晃动（无选中框） =================
