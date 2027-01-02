@@ -98,6 +98,9 @@ sealed class RenameController
             TextBlock nb;
             if (_h.NameBlocks.TryGetValue(key, out nb) && nb != null) nb.Visibility = Visibility.Visible;
             if (_h.WbNameBlocks.TryGetValue(key, out nb) && nb != null) nb.Visibility = Visibility.Visible;
+            TextBox ebHost;
+            if (_h.InlineEdits.TryGetValue(key, out ebHost) && ebHost != null && ebHost.Tag is FrameworkElement)
+                ((FrameworkElement)ebHost.Tag).Visibility = Visibility.Visible;
             result = TryRename(it, n);
         }
         catch (Exception ex)
@@ -156,7 +159,13 @@ sealed class RenameController
         TextBlock nm;
         if (_h.NameBlocks.TryGetValue(it.Key, out nm) && nm != null) nm.Visibility = Visibility.Collapsed;
         if (_h.WbNameBlocks.TryGetValue(it.Key, out nm) && nm != null) nm.Visibility = Visibility.Collapsed;
-        ShowRenameBox(it);
+        TextBox edit;
+        if (_h.InlineEdits.TryGetValue(it.Key, out edit) && edit != null && edit.Tag is FrameworkElement)
+            ((FrameworkElement)edit.Tag).Visibility = Visibility.Collapsed;
+        if (_h.RenameBox != null) _h.RenameBox.Visibility = Visibility.Collapsed;
+        // v312: 卡片内原地编辑——不再弹出卡片外的悬浮 RenameBox
+        Log.Write("rename inline " + it.Name);
+        BeginInlineFocus(it.Key);
     }
 
     internal void RenameSelectedInline()
@@ -269,14 +278,17 @@ sealed class RenameController
 
     internal void BeginInlineFocus(string key)
     {
-        TextBox first;
-        if (!_h.InlineEdits.TryGetValue(key, out first) || first == null) { Log.Write("rename focus missing edit " + key); return; }
         _h.PostToUiIdle(delegate
         {
             try
             {
                 TextBox b;
-                if (!_h.InlineEdits.TryGetValue(key, out b) || b == null) return;
+                if (!_h.InlineEdits.TryGetValue(key, out b) || b == null)
+                {
+                    Log.Write("rename focus missing edit " + key);
+                    if (_h.RenamingKey == key) { _h.RenamingKey = null; EndInlineVisual(key, null); }
+                    return;
+                }
                 _h.ActivateWindow();
                 b.Visibility = Visibility.Visible;
                 b.BorderBrush = Ui.Br(LegacyHex.X7FB4FF);
@@ -284,8 +296,15 @@ sealed class RenameController
                 if (fi != null) b.Text = fi.DisplayName;
                 b.Focus();
                 Keyboard.Focus(b);
-                b.SelectAll();
-                b.ScrollToEnd();
+                // Windows 桌面语义：重命名文件只选中主名、保留扩展名；文件夹全选
+                if (fi != null && !fi.IsDir && !string.IsNullOrEmpty(b.Text))
+                {
+                    string stem = Path.GetFileNameWithoutExtension(b.Text);
+                    if (!string.IsNullOrEmpty(stem)) b.Select(0, stem.Length);
+                    else b.SelectAll();
+                }
+                else b.SelectAll();
+                b.ScrollToHome();
             }
             catch (Exception ex) { Log.Write("rename focus " + ex.Message); }
         });
@@ -297,7 +316,11 @@ sealed class RenameController
         if (key != null)
         {
             TextBox box;
-            if (_h.InlineEdits.TryGetValue(key, out box) && box != null) box.Visibility = Visibility.Collapsed;
+            if (_h.InlineEdits.TryGetValue(key, out box) && box != null)
+            {
+                box.Visibility = Visibility.Collapsed;
+                if (box.Tag is FrameworkElement) ((FrameworkElement)box.Tag).Visibility = Visibility.Visible;
+            }
             TextBlock nm;
             if (_h.NameBlocks.TryGetValue(key, out nm) && nm != null) nm.Visibility = Visibility.Visible;
             if (_h.WbNameBlocks.TryGetValue(key, out nm) && nm != null) nm.Visibility = Visibility.Visible;
@@ -312,6 +335,7 @@ sealed class RenameController
             {
                 box.Visibility = Visibility.Visible;
                 box.BorderBrush = Ui.Br(LegacyHex.X7FB4FF);
+                if (box.Tag is FrameworkElement) ((FrameworkElement)box.Tag).Visibility = Visibility.Collapsed;
             }
         }
     }

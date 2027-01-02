@@ -108,8 +108,9 @@ sealed class SurfaceInitController
         bool reduced = Fx.ReducedMotion;
         if (reduced) lvl = 0;   // v113 P0-A：reduced-motion 时鼠标光晕/涟漪一并关闭（真玻璃经 PointerLevelOf 取 0）
         bool liveOk = _h.GlassLiveOn && _h.GlassLiveActive;
-        _h.ConfigurePointerFx(!liveOk, lvl);
-        Log.Write("pointer fx=" + lvl + " wpf=" + (!liveOk) + (reduced ? " reduced=1" : ""));
+        bool useWpfPointer = !liveOk || ThemeFxRuntime.IsSignature;
+        _h.ConfigurePointerFx(useWpfPointer, lvl);
+        Log.Write("pointer fx=" + lvl + " wpf=" + useWpfPointer + (reduced ? " reduced=1" : ""));
     }
 
     internal void BuildUi()
@@ -142,6 +143,8 @@ sealed class SurfaceInitController
         _h.InstallZoneGlow(layers, _h.Tab);   // v132: four-zone ambient glow (page-coloured)
         _h.InstallPointerFx(layers);
         ClickRipple.Install(layers);   // v132: shared click ripple layer (above content, IsHitTestVisible=false, ZIndex 300)
+        try { ThemeAmbientLayer.SetMaterialMode(_h.GlassLiveOn, _h.MaterialOpaque); } catch (Exception __ex) { Log.Swallow(__ex); }
+        try { ThemeAmbientLayer.Install(layers); } catch (Exception __ex) { Log.Swallow(__ex); }   // v310: 特色主题氛围背景层（内容之下；真玻璃层 Insert(0) 在其下）
         layers.Children.Add(grid);
         root.Child = layers;
         if (_h.MaterialOpaque) ThemeBackground.Setup(root);

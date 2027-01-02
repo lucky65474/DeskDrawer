@@ -721,7 +721,7 @@ sealed class GlassLive
         if (lvl < 0) lvl = 0;
         if (lvl > 2) lvl = 2;
         bool active = inside && unchecked(now - _ptrLastMove) < 1800;
-        double target = HaloTarget(inside, lvl, active, false);
+        double target = HaloTarget(inside, lvl, active, ThemeFxRuntime.IsSignature);
         _halo += (target - _halo) * Math.Min(1.0, dt * 10.0);
         if (_halo < 0.004) _halo = 0.0;
         _haloRadius = (lvl >= 2 ? 150.0 : 120.0) * _dpi;

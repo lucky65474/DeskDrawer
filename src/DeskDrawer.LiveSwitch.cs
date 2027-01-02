@@ -129,11 +129,26 @@ partial class DrawerWindow
             Brush oldBg = UiTheme.BackgroundBrush();
             LiveVeilBegin(oldBg);
             ThemeService.Apply(sp);
+            // v311: 即时切换主题时同步重建氛围层与主题皮肤缓存，杜绝上一主题（如海雾）的元素残留到新主题
+            try { ThemeAmbientLayer.Refresh(); ThemeSkin.RefreshAll(); }
+            catch (Exception __ex) { Log.Swallow(__ex); }
+            // v1.2.3-themefx4: 图标微特效按 host 缓存旧主题 layer/RotateTransform——切换时先整体释放并按新主题重建
+            int fxReleased = 0;
+            try { fxReleased = ThemeIconFx.ReleaseAll(); }
+            catch (Exception __ex) { Log.Swallow(__ex); }
+            _lastSig = null;
             ApplyLiveThemeSurface(mat);
             ApplyPointerSettings();
             RetintLiveChrome();
             try { Refresh(); } catch (Exception ex) { Log.Write("live theme refresh fail " + ex.GetType().Name + " " + ex.Message); }
-            Log.Write("live theme applied id=" + sp.Id + " material=" + mat + " ms=" + Fx.Theme);
+            try { ApplySelectionVisual(); }
+            catch (Exception __ex) { Log.Swallow(__ex); }
+            if (_wbOpen)
+            {
+                try { UpdateWbSelVisual(); }
+                catch (Exception __ex) { Log.Swallow(__ex); }
+            }
+            Log.Write("live theme applied id=" + sp.Id + " material=" + mat + " ms=" + Fx.Theme + " fxReleased=" + fxReleased + " fxKind=" + ThemeFxRuntime.Kind + " wb=" + _wbOpen);
             return true;
         }
         catch (Exception ex)

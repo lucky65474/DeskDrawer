@@ -167,6 +167,9 @@ sealed class DrawerOpenController
                     __rt.Start();
                 }
             }), DispatcherPriority.ApplicationIdle);
+        string __capTab = Environment.GetEnvironmentVariable("DESKDRAWER_START_TAB");
+        if (__capTab == "1" || __capTab == "2")
+            _h.ShellWindow.Dispatcher.BeginInvoke(new Action(delegate { _h.SetTab(__capTab == "1" ? 1 : 2); }), DispatcherPriority.ApplicationIdle);
         // v139-selwobble dev-only capture hook: DESKDRAWER_START_SEL=1 selects the first non-virtual card (wobble QA)
         string __capSel = Environment.GetEnvironmentVariable("DESKDRAWER_START_SEL");
         if (__capSel == "1")
@@ -187,10 +190,33 @@ sealed class DrawerOpenController
                 _h.UpdateCountText(); _h.UpdateBars();
                 Log.Write("qa sel " + first.Name);
             }), DispatcherPriority.ApplicationIdle);
-        string __capTab = Environment.GetEnvironmentVariable("DESKDRAWER_START_TAB");
-        if (__capTab == "1" || __capTab == "2")
-            _h.ShellWindow.Dispatcher.BeginInvoke(new Action(delegate { _h.SetTab(__capTab == "1" ? 1 : 2); }), DispatcherPriority.ApplicationIdle);
         // dev-only capture hook: DESKDRAWER_START_PLAN=1 opens the plan card; =2 opens the rules view
+        // v312 QA hook: DESKDRAWER_START_RENAME=1|folder|file opens inline rename on the first matching real card
+        string __capRen = Environment.GetEnvironmentVariable("DESKDRAWER_START_RENAME");
+        if (!string.IsNullOrEmpty(__capRen))
+            _h.ShellWindow.Dispatcher.BeginInvoke(new Action(delegate
+            {
+                if (_h.WbOpen) { Log.Write("qa rename skip (workbench open)"); return; }
+                FileItem target0 = null;
+                foreach (string k0 in _h.Cards.Keys)
+                {
+                    FileItem it0 = _h.FindItem(k0);
+                    if (it0 == null || it0.Virtual != null) continue;
+                    if (__capRen == "folder" && !it0.IsDir) continue;
+                    if (__capRen == "file" && it0.IsDir) continue;
+                    target0 = it0; break;
+                }
+                if (target0 == null) { Log.Write("qa rename none"); return; }
+                DispatcherTimer __nt = new DispatcherTimer();
+                __nt.Interval = TimeSpan.FromMilliseconds(350);
+                __nt.Tick += delegate
+                {
+                    __nt.Stop();
+                    try { _h.BeginInlineRename(target0); Log.Write("qa rename " + target0.Name); }
+                    catch (Exception __ex) { Log.Swallow(__ex); }
+                };
+                __nt.Start();
+            }), DispatcherPriority.ApplicationIdle);
         string __capPlan = Environment.GetEnvironmentVariable("DESKDRAWER_START_PLAN");
         if (__capPlan == "1" || __capPlan == "2" || __capPlan == "3" || __capPlan == "4")
             _h.ShellWindow.Dispatcher.BeginInvoke(new Action(delegate { _h.SetTab(1); _h.OpenPlanCard(); if (__capPlan == "2") { _h.PlanRulesView = true; _h.RebuildPlanCard(); } }), DispatcherPriority.ApplicationIdle);

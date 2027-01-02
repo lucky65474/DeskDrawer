@@ -15,6 +15,9 @@ sealed class ThemeSpec
     public bool IsLight;
     public bool Builtin;
     public bool IsInstalled;
+    // v310-signature: empty = classic theme; aurora/blueprint/film/forest/ocean = signature theme
+    public string FxKind = "";
+    public bool IsSignature { get { return !string.IsNullOrEmpty(FxKind); } }
     public string Dir;
     public string Extends;
     public string Author = "";
@@ -204,18 +207,24 @@ static class ThemeManager
             "#0D0906", "#E6FFFFFF", "#14FFFFFF", "#1AC9A24E",
             "#1F7C9CFF", "#1FF0A35E", "#1F59C3A1", "#1FA78BFA"
         }, 12, 8, 8, 16, 0.94, "#0A0805", 0.45);
-        AddBuiltin("forest", "森林 Evergreen", false, new string[]
+                AddBuiltin("forest", "森林 Evergreen", false, new string[]
         {
-            "#08130D", "#0C1A12", "#11241A", "#1AFFFFFF",
+            "#081811", "#0F2A1C", "#143824", "#1AFFFFFF",
             "#EEF5EF", "#C1D4C6", "#93AC9B",
-            "#5BB78A", "#8ADCB3", "#05130B",
-            "#295BB78A", "#295BB78A", "#0EFFFFFF", "#6FE0A8", "#FF8F96",
+            "#6FD49A", "#A7E9C5", "#05130B",
+            "#296FD49A", "#296FD49A", "#0EFFFFFF", "#6FE0A8", "#FF8F96",
             "#0E1C14", "#14251B", "#FA122018", "#09130D", "#7306110B",
-            "#3A5BB78A", "#0EFFFFFF", "#15FFFFFF", "#14FFFFFF", "#23FFFFFF",
-            "#757F9082", "#7FE0AE", "#E5BE7A", "#20FF8F96", "#8ADCB3",
-            "#0A120E", "#E6FFFFFF", "#14FFFFFF", "#1A5BB78A",
+            "#3A6FD49A", "#0EFFFFFF", "#156FD49A", "#14FFFFFF", "#236FD49A",
+            "#757F9082", "#7FE0AE", "#E5BE7A", "#20FF8F96", "#A7E9C5",
+            "#0A120E", "#E6FFFFFF", "#14FFFFFF", "#1A6FD49A",
             "#1F7C9CFF", "#1FF0A35E", "#1F59C3A1", "#1FA78BFA"
-        }, 12, 8, 8, 16, 0.94, "#06110B", 0.45);
+        }, 14, 8, 8, 18, 0.94, "#06110B", 0.45, "forest");
+                ThemeSpec forestSpec = FindBuiltin("forest");
+                if (forestSpec != null)
+                {
+                    forestSpec.BgFrom = "#0F2A1C"; forestSpec.BgTo = "#081811"; forestSpec.BgAngle = 180;
+                    SetCategories(forestSpec, "#6FD49A", "#6FD49A", "#E8C87A", "#6FD49A", "#8ADCB3", "#FF8F96", "#9AB4D0", "#6FD49A", "#6FD49A", "#93AC9B");
+                }
         AddBuiltin("glacier", "冰蓝 Glacier", true, new string[]
         {
             "#E6F0F7", "#F0F7FB", "#FFFFFF", "#1A1E2E3A",
@@ -240,30 +249,93 @@ static class ThemeManager
             "#FBF3F6", "#E6FFFFFF", "#80FFFFFF", "#12B94A6F",
             "#177C9CFF", "#17F0A35E", "#1759C3A1", "#17A78BFA"
         }, 12, 8, 8, 16, 0.96, "#24161C", 0.28);
-        // 1.2.0: Ocean 海雾 promoted from the personal theme pack to a built-in theme.
-        AddBuiltin("ocean", "Ocean 海雾", false, new string[]
+        // v310-signature: five signature themes (aurora / blueprint / film / forest / ocean)
+                AddBuiltin("aurora", "极光 Aurora", false, new string[]
         {
-            "#0A0F18", "#0D141F", "#141C28", "#13FFFFFF",
+            "#061226", "#0A1C36", "#112A4C", "#1CFFFFFF",
+            "#F2F8FF", "#C2D4EC", "#8FA8C8",
+            "#5CE1E6", "#8FF4F4", "#052228",
+            "#245CE1E6", "#295CE1E6", "#0CFFFFFF", "#5EE1A6", "#FF8F9A",
+            "#0C182B", "#132747", "#F20D1A30", "#081422", "#73040910",
+            "#3D5CE1E6", "#0CFFFFFF", "#1A5CE1E6", "#14FFFFFF", "#2E5CE1E6",
+            "#738FA8C8", "#6FE0B0", "#F1BE74", "#26FF8F9A", "#8FF4F4",
+            "#12C8F4FF", "#33FFFFFF", "#14FFFFFF", "#1A5CE1E6",
+            "#1F6AD8FF", "#1F5CE1E6", "#1F9B8CFF", "#1FF0A35E"
+        }, 16, 10, 10, 20, 0.93, "#040910", 0.45, "aurora");
+                ThemeSpec auroraSpec = FindBuiltin("aurora");
+                if (auroraSpec != null)
+                {
+                    auroraSpec.BgFrom = "#0A1D3E"; auroraSpec.BgTo = "#040A16"; auroraSpec.BgAngle = 180;
+                    SetCategories(auroraSpec, "#F0B25E", "#5CE1E6", "#E8C87A", "#6FE0B0", "#9B8CFF", "#FF8F9A", "#9AB4D0", "#63D6F7", "#F0A35E", "#8FA8C8");
+                }
+                AddBuiltin("blueprint", "蓝图 Blueprint", false, new string[]
+        {
+            "#051727", "#082033", "#0C2A42", "#1FFFFFFF",
+            "#EAF6FF", "#B7CDE3", "#7F9CB8",
+            "#6FDFFF", "#A6EEFF", "#031723",
+            "#246FDFFF", "#266FDFFF", "#0CFFFFFF", "#63E0A3", "#FF8F9A",
+            "#0A263C", "#0F2E49", "#F2081628", "#061322", "#73040B14",
+            "#406FDFFF", "#0CFFFFFF", "#1A6FDFFF", "#14FFFFFF", "#336FDFFF",
+            "#737F9CB8", "#63E0A3", "#F1BE74", "#26FF8F9A", "#A6EEFF",
+            "#0E6FDFFF", "#336FDFFF", "#14FFFFFF", "#1A6FDFFF",
+            "#1F6AD8FF", "#1F6FDFFF", "#1F59C3A1", "#1FF0A35E"
+        }, 6, 4, 4, 10, 0.94, "#040B14", 0.45, "blueprint");
+                ThemeSpec blueprintSpec = FindBuiltin("blueprint");
+                if (blueprintSpec != null)
+                {
+                    blueprintSpec.BgFrom = "#0A263C"; blueprintSpec.BgTo = "#04101D"; blueprintSpec.BgAngle = 180;
+                    SetCategories(blueprintSpec, "#6FC3E8", "#6FDFFF", "#A6EEFF", "#63E0A3", "#8FA8FF", "#FF8F9A", "#A9BED4", "#6FDFFF", "#F0A35E", "#7F9CB8");
+                }
+                AddBuiltin("film", "胶片 Film", false, new string[]
+        {
+            "#140E09", "#1A120C", "#24170E", "#1FFFFFFF",
+            "#F8EDDC", "#D9C5AB", "#AD977D",
+            "#E6B26B", "#F5CC8E", "#1E1206",
+            "#2AE6B26B", "#2AE6B26B", "#0DFFFFFF", "#A8C08A", "#F08F80",
+            "#181009", "#22160D", "#F2120C08", "#0F0906", "#73090503",
+            "#40E6B26B", "#0DFFFFFF", "#1AE6B26B", "#1AFFFFFF", "#38E6B26B",
+            "#73A89278", "#A8C08A", "#E8B567", "#26F08F80", "#F5CC8E",
+            "#14E6B26B", "#33F5E7D3", "#14FFFFFF", "#1AE6B26B",
+            "#1FE0A458", "#1FF0A35E", "#1FA8C08A", "#1F9B8CFF"
+        }, 8, 6, 6, 14, 0.95, "#090503", 0.45, "film");
+                ThemeSpec filmSpec = FindBuiltin("film");
+                if (filmSpec != null)
+                {
+                    filmSpec.BgFrom = "#2A1D13"; filmSpec.BgTo = "#120C08"; filmSpec.BgAngle = 180;
+                    SetCategories(filmSpec, "#D9A05B", "#E6B26B", "#E8C87A", "#A8C08A", "#C9977A", "#E07A6E", "#C2B29C", "#D9A05B", "#E6B26B", "#A89278");
+                }
+        // 1.2.0: Ocean 海雾 promoted from the personal theme pack to a built-in theme.
+                AddBuiltin("ocean", "海雾 Ocean", false, new string[]
+        {
+            "#061A26", "#0A2735", "#0E3344", "#13FFFFFF",
             "#F4F7FC", "#C6D1E2", "#9AABC4",
-            "#5AD1D6", "#6FDDE0", "#06181A",
-            "#123236", "#172D32", "#0EFFFFFF", "#4ADE80", "#FF909B",
+            "#5AD1D6", "#7FEAF0", "#06181A",
+            "#245AD1D6", "#295AD1D6", "#0EFFFFFF", "#4ADE80", "#FF909B",
             "#101823", "#141C28", "#FA18212F", "#0C121C", "#730A0F18",
-            "#385AD1D6", "#0EFFFFFF", "#16FFFFFF", "#13FFFFFF", "#21FFFFFF",
-            "#737F90A9", "#6FDDA6", "#F1BE74", "#1FFF909B", "#6FDDE0",
+            "#385AD1D6", "#0EFFFFFF", "#165AD1D6", "#13FFFFFF", "#215AD1D6",
+            "#737F90A9", "#6FDDA6", "#F1BE74", "#1FFF909B", "#7FEAF0",
             "#0E1218", "#E6FFFFFF", "#14FFFFFF", "#1A5AD1D6",
             "#1F5AD1D6", "#1FF0A35E", "#1F59C3A1", "#1FA78BFA"
-        }, 16, 8, 8, 16, 0.94, "#0B0E13", 0.45);
-        ThemeSpec oceanSpec = FindBuiltin("ocean");
-        if (oceanSpec != null)
-        {
-            oceanSpec.BgFrom = "#14282C"; oceanSpec.BgTo = "#0B0E13"; oceanSpec.BgAngle = 180;
-            if (oceanSpec.Categories != null) oceanSpec.Categories["report"] = "#5AD1D6";
-        }
+        }, 16, 8, 8, 18, 0.94, "#0B0E13", 0.45, "ocean");
+                ThemeSpec oceanSpec = FindBuiltin("ocean");
+                if (oceanSpec != null)
+                {
+                    oceanSpec.BgFrom = "#0A2735"; oceanSpec.BgTo = "#04141F"; oceanSpec.BgAngle = 180;
+                    SetCategories(oceanSpec, "#E8B25A", "#5AD1D6", "#E5B567", "#6FDDA6", "#9B8CFF", "#FF8F9A", "#9AA8BB", "#63D6F7", "#F0A35E", "#9AABC4");
+                }
         Current = FindBuiltin("graphite");
     }
 
+    static void SetCategories(ThemeSpec s, string folder, string report, string cert, string study, string video, string mod, string tool, string image, string audio, string unknown)
+    {
+        if (s == null || s.Categories == null) return;
+        s.Categories["folder"] = folder; s.Categories["report"] = report; s.Categories["cert"] = cert;
+        s.Categories["study"] = study; s.Categories["video"] = video; s.Categories["mod"] = mod;
+        s.Categories["tool"] = tool; s.Categories["image"] = image; s.Categories["audio"] = audio; s.Categories["unknown"] = unknown;
+    }
+
     static void AddBuiltin(string id, string name, bool light, string[] colors,
-        int card, int field, int row, int panel, double surfaceAlpha, string scrimRgb, double scrimAlpha)
+        int card, int field, int row, int panel, double surfaceAlpha, string scrimRgb, double scrimAlpha, string fxKind = "")
     {
         if (colors == null || colors.Length != PaletteRoles.Length)
             throw new ArgumentException("builtin palette size: " + id);
@@ -272,6 +344,7 @@ static class ThemeManager
         for (int i = 0; i < PaletteRoles.Length; i++) s.SetRole(PaletteRoles[i], colors[i]);
         s.CardRadius = card; s.FieldRadius = field; s.RowRadius = row; s.PanelRadius = panel;
         s.SurfaceAlpha = surfaceAlpha;
+        s.FxKind = fxKind ?? "";
         s.Scrim = WithAlpha(scrimRgb, scrimAlpha);
         s.BgKind = "gradient"; s.BgAngle = 180;
         s.Categories = DefaultCategories();
@@ -336,7 +409,7 @@ static class ThemeManager
     {
         if (s == null) return null;
         ThemeSpec c = new ThemeSpec();
-        c.Id = s.Id; c.Name = s.Name; c.IsLight = s.IsLight; c.Builtin = s.Builtin; c.IsInstalled = s.IsInstalled;
+        c.Id = s.Id; c.Name = s.Name; c.IsLight = s.IsLight; c.Builtin = s.Builtin; c.IsInstalled = s.IsInstalled; c.FxKind = s.FxKind;
         c.Dir = s.Dir; c.Extends = s.Extends; c.Author = s.Author; c.Version = s.Version; c.PreviewFile = s.PreviewFile;
         c.Bg0 = s.Bg0; c.Bg1 = s.Bg1; c.Bg2 = s.Bg2; c.Stroke = s.Stroke;
         c.Text1 = s.Text1; c.Text2 = s.Text2; c.Text3 = s.Text3;

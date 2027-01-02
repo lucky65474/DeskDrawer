@@ -30,6 +30,7 @@ sealed class SettingsCenterController
     readonly List<Border> _navTabs = new List<Border>();
     readonly List<string> _navIds = new List<string>();
     ScrollViewer _scroll;
+    FrameworkElement _themeFxRow;   // v310 QA: 主题特色动效行（DESKDRAWER_QA_SETTINGS_FOCUS=themefx）
     readonly Dictionary<string, FrameworkElement> _sectionEls = new Dictionary<string, FrameworkElement>();
     StackPanel _listTarget;
 #if DESKDRAWER_PUBLIC
@@ -249,6 +250,22 @@ sealed class SettingsCenterController
             UpdateSectionTabs();
             _h.PostToUi(delegate { if (_list != null) _list.UpdateLayout(); _section = sid2; ScrollToSection(sid2); });
         }
+        if (Environment.GetEnvironmentVariable("DESKDRAWER_QA_SETTINGS_FOCUS") == "themefx")
+        {
+            _h.PostToUi(delegate
+            {
+                if (_scroll == null || _list == null || _themeFxRow == null) return;
+                _scroll.UpdateLayout();
+                try
+                {
+                    Point p = _themeFxRow.TranslatePoint(new Point(0, 0), _list);
+                    double y = Math.Max(0, p.Y - 110);
+                    _scroll.ScrollToVerticalOffset(y);
+                    Log.Write("qa settings focus themefx y=" + y.ToString("0.#") + " max=" + _scroll.ScrollableHeight.ToString("0.#"));
+                }
+                catch (Exception __ex) { Log.Swallow(__ex); }
+            });
+        }
     }
 
     static readonly string[] SectionIds = { "appearance", "behavior", "organize", "history", "about" };
@@ -424,7 +441,7 @@ sealed class SettingsCenterController
     void BuildAppearanceSection(Settings s)
     {
         StackPanel gTheme = AddGroup("主题与外观");
-        gTheme.Children.Add(NavRow("\uE790", "主题中心", "切换内置主题（8 套），或导入 .ddtheme 主题包", delegate
+        gTheme.Children.Add(NavRow("\uE790", "主题中心", "切换经典/特色主题（11 套），或导入 .ddtheme 主题包", delegate
         {
             Close();
             _h.OpenThemeCenter();
@@ -458,17 +475,7 @@ sealed class SettingsCenterController
             Log.Write("setting material=" + (mode == 2 ? "glass" : (mode == 1 ? "acrylic" : "opaque")));
             _h.SwitchGlass(mode);
         }));
-        gLook.Children.Add(ToggleRow("在截图和录屏中隐藏抽屉",
-            "关（默认）：截图和录屏能拍到抽屉，真玻璃抓屏时会自动排除自己避免重影；开：支持的截图和录屏工具会略过抽屉。", s.HideInCapture, delegate(bool v)
-        {
-            Settings cur = _h.Settings;
-            if (cur == null) return;
-            cur.HideInCapture = v;
-            cur.Save();
-            Log.Write("setting hideInCapture=" + (v ? 1 : 0));
-            _h.OnHideInCaptureChanged();
-        }));
-        gLook.Children.Add(SegRow("鼠标效果", "关=无效果；轻微=鼠标周围淡淡光晕；明显=更大更亮。真玻璃由着色器绘制，轻玻璃/不透明由界面层绘制。", new string[] { "关", "轻微", "明显" }, s.PointerFx, delegate(int level)
+        gLook.Children.Add(SegRow("指针光晕", "可随时关闭：关=完全关闭所有指针光晕与主题指针特效（极光断环/蓝图刻线/胶片暖弧/森林萤火/海雾水纹）；轻微=淡淡的光晕；明显=更大更亮。真玻璃由着色器绘制，五套主题皮肤由界面层绘制。立即生效。", new string[] { "关", "轻微", "明显" }, s.PointerFx, delegate(int level)
         {
             Settings cur = _h.Settings;
             if (cur == null) return;
@@ -479,6 +486,16 @@ sealed class SettingsCenterController
             Log.Write("setting pointerFx=" + level);
             _h.ApplyPointerSettings();
             RebuildList();
+        }));
+        gLook.Children.Add(ToggleRow("在截图和录屏中隐藏抽屉",
+            "关（默认）：截图和录屏能拍到抽屉，真玻璃抓屏时会自动排除自己避免重影；开：支持的截图和录屏工具会略过抽屉。", s.HideInCapture, delegate(bool v)
+        {
+            Settings cur = _h.Settings;
+            if (cur == null) return;
+            cur.HideInCapture = v;
+            cur.Save();
+            Log.Write("setting hideInCapture=" + (v ? 1 : 0));
+            _h.OnHideInCaptureChanged();
         }));
         gLook.Children.Add(SegRow("图标悬停效果", "1 档 静态：悬停无变化；2 档 停稳轻抬：指针停稳后图标轻抬 1.10× / 上浮 4 DIP（默认）；3 档 经典 Dock：恢复 1.1.7 的放大 1.26×、上浮 9 DIP 与邻项让位。立即生效。", new string[] { "静态", "停稳轻抬", "经典 Dock" }, Settings.NormalizeHoverScale(s.HoverScale) - 1, delegate(int mode)
         {
@@ -503,7 +520,21 @@ sealed class SettingsCenterController
             Fx.RefreshReduced();
             Log.Write("setting reduceMotion=" + (v ? 1 : 0) + " reduced=" + (Fx.ReducedMotion ? 1 : 0) + " reason=" + Fx.ReduceReason());
             _h.ApplyPointerSettings();
+            try { ThemeAmbientLayer.Refresh(); _h.RefreshAfterThumbToggle(); } catch (Exception __ex) { Log.Swallow(__ex); }
         }));
+        Border __themeFxRow = ToggleRow("主题特色动效",
+            "极光/蓝图/胶片/森林/海雾特色主题的背景氛围、选中装饰与图标微动效；关闭后保留静态形态，不播放动效（开启「减少动效」时同样自动静态）。", s.ThemeFx != 0, delegate(bool v)
+        {
+            Settings cur = _h.Settings;
+            if (cur == null) return;
+            cur.ThemeFx = v ? 1 : 0;
+            cur.Save();
+            ThemeFxRuntime.Enabled = v;
+            Log.Write("setting themeFx=" + (v ? 1 : 0) + " active=" + (ThemeFxRuntime.Active ? 1 : 0));
+            try { ThemeSkin.OnFxSettingChanged(); _h.RefreshAfterThumbToggle(); } catch (Exception __ex) { Log.Swallow(__ex); }
+        });
+        _themeFxRow = __themeFxRow;
+        gLayout.Children.Add(__themeFxRow);
         gLayout.Children.Add(SegRow("抽屉宽度",
             "标准 520（默认）· 紧凑 460 · 宽敞 600；立即生效并记住。工作台/画布布局不受影响。", new string[] { "紧凑 460", "标准 520", "宽敞 600" },
             s.DrawerWidth == 460 ? 0 : (s.DrawerWidth == 600 ? 2 : 1), delegate(int mode)

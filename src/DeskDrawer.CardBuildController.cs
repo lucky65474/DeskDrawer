@@ -73,7 +73,8 @@ internal FrameworkElement MakeCard(FileItem it)
         edit.Text = it.DisplayName;
         edit.FontSize = mode == 0 ? Ui.FsLabel : Ui.FsCaption;
         edit.Height = 26;
-        edit.Width = mode == 3 ? 56 : (mode == 0 ? gridLabelW : 78);
+        edit.Width = mode == 3 ? CardLabel.EditWidth(it.DisplayName, edit.FontSize, 56, 136)
+            : (mode == 0 ? CardLabel.EditWidth(it.DisplayName, edit.FontSize, gridLabelW, 156) : 78);
         edit.Padding = new Thickness(3, 0, 3, 0);
         edit.TextAlignment = TextAlignment.Center;
         edit.VerticalContentAlignment = VerticalAlignment.Center;
@@ -187,6 +188,7 @@ internal FrameworkElement MakeCard(FileItem it)
             dpn.Children.Add(nm);
             nmWrap = dpn;
             _h.NewDots[it.Key] = newDot;
+            FrameworkElement nameHost = nmWrap;
             if (mode == 1)
             {
                 nm.VerticalAlignment = VerticalAlignment.Center;
@@ -234,6 +236,7 @@ internal FrameworkElement MakeCard(FileItem it)
                 Grid.SetColumn(two, 1);
                 Grid.SetColumnSpan(two, 3);
                 row.Children.Add(two);
+                nameHost = two;
             }
             // v235: 列表行平滑布局皮肤——progress 0..1 连续插值行宽/行高/图标/缩略图/字号/列宽（统一 44→46→48 图标中心栏），行槽位不变、左缘固定
             Action<int, double> rowSkin = delegate(int level, double progress)
@@ -279,10 +282,21 @@ internal FrameworkElement MakeCard(FileItem it)
             };
             HoverDockController.SetRowSkin(b, rowSkin);
 
-            edit.Width = 200;
-            edit.IsHitTestVisible = false;
+            // v312: 单行/双行也改为行内原地编辑，编辑框放进 row 的名称列，不遮整行数据列
+            edit.Width = double.NaN;
+            edit.HorizontalAlignment = HorizontalAlignment.Stretch;
+            edit.Height = 26;
+            edit.VerticalAlignment = VerticalAlignment.Center;
+            edit.Margin = new Thickness(0, 0, 6, 0);
+            edit.TextAlignment = TextAlignment.Left;
+            edit.FontSize = Ui.FsLabel;
+            edit.IsHitTestVisible = true;
+            edit.Tag = nameHost;   // 聚焦时隐藏整个名称容器（双行含第二行子文本），结束后恢复
+            Grid.SetColumn(edit, 1);
+            if (mode == 2) Grid.SetColumnSpan(edit, 3);
+            Panel.SetZIndex(edit, 5);
+            row.Children.Add(edit);
             g.Children.Add(row);
-            g.Children.Add(edit);
         }
         else
         {
@@ -325,7 +339,8 @@ internal FrameworkElement MakeCard(FileItem it)
                 slot.Height = CardLabel.GridLabelMaxHeight;
                 slot.Margin = new Thickness(CardLabel.GridLabelMarginH, CardLabel.GridLabelTop, CardLabel.GridLabelMarginH, 0);
                 edit.Margin = new Thickness(0);
-                edit.Width = gridLabelW;
+                edit.Width = CardLabel.EditWidth(it.DisplayName, edit.FontSize, gridLabelW, 156);
+                edit.HorizontalAlignment = HorizontalAlignment.Center;
                 edit.VerticalAlignment = VerticalAlignment.Center;
                 slot.Children.Add(nm);
                 slot.Children.Add(edit);
@@ -341,6 +356,7 @@ internal FrameworkElement MakeCard(FileItem it)
                 rowIcon = iconBox;
                 sp.Children.Add(iconBox);
                 // 紧凑视图：单行省略号截断（不拆词）+ 完整 ToolTip
+                edit.HorizontalAlignment = HorizontalAlignment.Center;
                 nm.TextWrapping = TextWrapping.NoWrap;
                 nm.TextTrimming = TextTrimming.CharacterEllipsis;
                 nm.MaxHeight = CardLabel.CompactLabelMaxHeight;

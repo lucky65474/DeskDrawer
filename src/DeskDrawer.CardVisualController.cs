@@ -134,7 +134,12 @@ sealed class CardVisualController
         b.BorderBrush = Brushes.Transparent;
         b.BorderThickness = new Thickness(1.5);
         FrameworkElement fx = null;
-        if (_h.CardFx.TryGetValue(key, out fx)) SelectionFx.Apply(fx, sel, Fx.ReducedMotion);
+        if (_h.CardFx.TryGetValue(key, out fx))
+        {
+            // v311: 特色主题以图标专属动效为唯一入场/选中动效；旧钟摆摇晃只保留给经典主题
+            if (ThemeFxRuntime.IsSignature) SelectionFx.Reset(fx);
+            else SelectionFx.Apply(fx, sel, Fx.ReducedMotion);
+        }
         FrameworkElement glow = null;
         if (_h.SelGlows.TryGetValue(key, out glow)) SelGlow.Apply(glow, sel, Fx.ReducedMotion);
         if (badge != null)
@@ -169,5 +174,14 @@ sealed class CardVisualController
         if (b.Effect != null) b.Effect = null;
         // v1.2.2: 定位强调（按 key 重放，虚拟化回收/选中/悬停刷新都不丢）
         _h.StyleLocateCard(key, b);
+        // v310: 特色主题选中形态（A 网格/紧凑/工作台=B 行）与图标微动效
+        bool loc = _h.IsLocateKey(key);
+        try { ThemeSkin.ApplyCard(b, sel, loc); }
+        catch (Exception __ex) { Log.Swallow(__ex); }
+        if (glow != null)
+        {
+            try { ThemeIconFx.Apply(glow, sel || loc); }
+            catch (Exception __ex2) { Log.Swallow(__ex2); }
+        }
     }
 }

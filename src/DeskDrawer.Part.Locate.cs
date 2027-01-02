@@ -355,6 +355,8 @@ partial class DrawerWindow
         }
         string label = LocateLabelText(_locateFolder);
         if (_locatePillText.Text != label) _locatePillText.Text = label;
+        try { ThemeSkin.ApplyPill(_locatePill, _locatePillText); }
+        catch (Exception __ex) { Log.Swallow(__ex); }
         _locatePill.Visibility = Visibility.Visible;
         _locatePill.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         double lw = _locatePill.DesiredSize.Width;

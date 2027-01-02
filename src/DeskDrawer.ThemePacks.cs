@@ -69,7 +69,16 @@ static class ThemePacks
                 FileInfo fi = new FileInfo(jf);
                 if (fi.Length > 256 * 1024) { Log.Write("theme fail " + name + ": theme.json too large"); continue; }
                 string text = File.ReadAllText(jf, new UTF8Encoding(false));
-                if (!ParseRaw(text, out r, out err)) { Log.Write("theme fail " + name + ": " + err); continue; }
+                if (!ParseRaw(text, out r, out err))
+                {
+                    // v310: a built-in theme now owns this id (e.g. signature ocean replacing an old installed pack) -> shadow it silently
+                    if (err != null && err.StartsWith("id is reserved: ", StringComparison.Ordinal))
+                    {
+                        Log.Write("theme skip builtin-shadow " + err.Substring("id is reserved: ".Length) + " (" + name + ")");
+                        continue;
+                    }
+                    Log.Write("theme fail " + name + ": " + err); continue;
+                }
             }
             catch (Exception ex) { Log.Write("theme fail " + name + ": " + ex.Message); continue; }
             r.Dir = dir;

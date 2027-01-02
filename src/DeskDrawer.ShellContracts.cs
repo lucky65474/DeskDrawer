@@ -1536,6 +1536,8 @@ interface IWorkbenchTileHost
     Dictionary<string, FrameworkElement> WbFx { get; }
     Dictionary<string, FrameworkElement> WbGlows { get; }
     Dictionary<string, TextBlock> WbNameBlocks { get; }
+    Dictionary<string, TextBox> InlineEdits { get; }
+    bool ShellActive { get; }
     HashSet<string> Sel { get; }
     Dictionary<string, int> SelTab { get; }
     bool Multi { get; set; }
@@ -1572,6 +1574,8 @@ interface IWorkbenchTileHost
     ContextMenu MakeZipMenu(List<FileItem> items);
     void CopySelPaths(List<FileItem> items);
     void BeginInlineRename(FileItem it);
+    string CommitInlineRename();
+    void CancelInlineRename(bool refreshIfPending);
     void BatchRename();
     void DeleteSelection();
 }
@@ -3495,6 +3499,8 @@ partial class DrawerWindow : IOnboardingHost, IOverlayHost, IMovePickerHost, IAc
     Dictionary<string, FrameworkElement> IWorkbenchTileHost.WbFx { get { return _wbFx; } }
     Dictionary<string, FrameworkElement> IWorkbenchTileHost.WbGlows { get { return _wbGlows; } }
     Dictionary<string, TextBlock> IWorkbenchTileHost.WbNameBlocks { get { return _wbNameBlocks; } }
+    Dictionary<string, TextBox> IWorkbenchTileHost.InlineEdits { get { return _inlineEdits; } }
+    bool IWorkbenchTileHost.ShellActive { get { return IsActive; } }
     HashSet<string> IWorkbenchTileHost.Sel { get { return _sel; } }
     Dictionary<string, int> IWorkbenchTileHost.SelTab { get { return _selTab; } }
     bool IWorkbenchTileHost.Multi { get { return _multi; } set { _multi = value; } }
@@ -3531,6 +3537,8 @@ partial class DrawerWindow : IOnboardingHost, IOverlayHost, IMovePickerHost, IAc
     ContextMenu IWorkbenchTileHost.MakeZipMenu(List<FileItem> items) { return MakeZipMenu(items); }
     void IWorkbenchTileHost.CopySelPaths(List<FileItem> items) { CopySelPaths(items); }
     void IWorkbenchTileHost.BeginInlineRename(FileItem it) { BeginInlineRename(it); }
+    string IWorkbenchTileHost.CommitInlineRename() { return CommitInlineRename(); }
+    void IWorkbenchTileHost.CancelInlineRename(bool refreshIfPending) { CancelInlineRename(refreshIfPending); }
     void IWorkbenchTileHost.BatchRename() { BatchRename(); }
     void IWorkbenchTileHost.DeleteSelection() { DeleteSelection(); }
 

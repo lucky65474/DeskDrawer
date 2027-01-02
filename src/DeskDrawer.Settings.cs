@@ -61,6 +61,8 @@ class Settings
     public bool HideInCapture = false;
     // v113 P0-A：减少动效（默认 false=跟随系统；true 时强制 reduced-motion；ini 键 reduceMotion）
     public bool ReduceMotion = false;
+    // v310-signature: 主题特色动效（ini 键 themeFx，默认 1；0=静态特色配色/边框/标签）
+    public int ThemeFx = 1;
     // v144-clickselect: 「单击直接启动应用」已移除；单击只负责选中，打开走双击 / 回车。
     // v116-hover-clean: 悬停放大 0 关 / 1 轻微 1.15× / 2 标准 1.26×（默认标准）
     // v132-wb-foundation: 挤压邻项（hoverPush）已彻底删除——旧 ini 的 hoverPush 行忽略且不再回写
@@ -266,6 +268,7 @@ class Settings
                         case "thumbnails": s.Thumbnails = (v == "1" || v.ToLowerInvariant() == "true"); break;
                         case "autoCollapse": s.AutoCollapse = (v == "1" || v.ToLowerInvariant() == "true"); break;
                         case "reduceMotion": s.ReduceMotion = (v == "1" || v.ToLowerInvariant() == "true"); break;
+                        case "themeFx": { int tfx; if (int.TryParse(v, out tfx)) s.ThemeFx = tfx == 0 ? 0 : 1; break; }
             case "hoverScale":
             {
                 int hs;
@@ -475,6 +478,7 @@ class Settings
             lines.Add("pointerFx=" + PointerFx);
             lines.Add("hideInCapture=" + (HideInCapture ? "1" : "0"));
             lines.Add("reduceMotion=" + (ReduceMotion ? "1" : "0"));
+            lines.Add("themeFx=" + (ThemeFx == 0 ? "0" : "1"));
             lines.Add("hoverScale=" + NormalizeHoverScale(HoverScale));
             lines.Add("drawerWidth=" + NormalizeDrawerWidth(DrawerWidth));
             lines.Add("glass=" + Glass);

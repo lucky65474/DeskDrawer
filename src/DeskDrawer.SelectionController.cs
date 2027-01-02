@@ -143,6 +143,7 @@ internal void ApplySelectionVisual()
         UpdateCountText();
         UpdatePickList();
         UpdateSelSizeAsync();
+        try { ThemeAmbientLayer.SetSelectionActive(_h.Sel.Count > 0 || _h.Multi); } catch { }
     }
 
 // —— 选择集统一入口：顺手记住「这一项来自哪一页」，用于判断是否跨页 ——

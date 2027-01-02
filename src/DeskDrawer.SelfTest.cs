@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media.Effects;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -229,6 +231,7 @@ static partial class SelfTest
         Group("v287-fixes", V287FixTests);
     Group("v288-hover-bounce", V288HoverBounceTests);
         Group("v288-update", delegate { UpdateTests(tmp); });
+        Group("v310-themes", V310ThemeTests);
         }
         catch (Exception ex)
         {
@@ -706,7 +709,7 @@ static partial class SelfTest
     // v105: theme engine (three built-in themes, legacy hex mapping, contrast gate)
     static void ThemeTests()
     {
-        Eq("theme builtin count", 8, ThemeManager.BuiltinSpecs.Count);
+        Eq("theme builtin count", 11, ThemeManager.BuiltinSpecs.Count);
         Eq("theme normalize case", "graphite", ThemeManager.Normalize("GRAPHITE"));
         Eq("theme normalize unknown", "graphite", ThemeManager.Normalize("nope"));
         Eq("theme normalize paper", "paper", ThemeManager.Normalize(" Paper "));
@@ -2313,7 +2316,7 @@ static partial class SelfTest
     // ================= v283: 开关/工作台反复切换稳定性 =================
     static void V283StabilityTests()
     {
-        Chk("v283 buildtag", Core.BuildTag.StartsWith("v283") || Core.BuildTag.StartsWith("v284") || Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.3") || Core.BuildTag.StartsWith("v1.1.4") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1") || Core.BuildTag.StartsWith("v1.2.2"));
+        Chk("v283 buildtag", Core.BuildTag.StartsWith("v283") || Core.BuildTag.StartsWith("v284") || Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.3") || Core.BuildTag.StartsWith("v1.1.4") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1") || Core.BuildTag.StartsWith("v1.2.2") || Core.BuildTag.StartsWith("v1.2.3"));
         Chk("v283 layout transition api", typeof(DrawerWindow).GetMethod("IsLayoutTransitioning",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance) != null);
         Chk("v283 wb tween contract", typeof(IWorkbenchWindowHost).GetProperty("WbTweening") != null
@@ -2329,7 +2332,7 @@ static partial class SelfTest
     // ================= v284: 拉手回退 1.1.2 前 + 加宽弹性展开 =================
     static void V284HandleSpringTests()
     {
-        Chk("v284 buildtag", Core.BuildTag.StartsWith("v284") || Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.4") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1") || Core.BuildTag.StartsWith("v1.2.2"));
+        Chk("v284 buildtag", Core.BuildTag.StartsWith("v284") || Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.4") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1") || Core.BuildTag.StartsWith("v1.2.2") || Core.BuildTag.StartsWith("v1.2.3"));
         Chk("v284 handle idle size", Math.Abs(HandleWindow.ThinW - 5.0) < 0.001 && Math.Abs(HandleWindow.ThinH - 56.0) < 0.001);
         Chk("v284 handle open size", Math.Abs(HandleWindow.OpenW - 14.0) < 0.001 && Math.Abs(HandleWindow.OpenH - 104.0) < 0.001);
         Chk("v284 handle spring endpoints", HandleWindow.SpringPosition(0.0) == 0.0 && HandleWindow.SpringPosition(1.0) == 1.0);
@@ -2351,7 +2354,7 @@ static partial class SelfTest
     // ================= v285: 工作台切换滚动条不提前闪现 =================
     static void V285WbScrollTests()
     {
-        Chk("v285 buildtag", Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1") || Core.BuildTag.StartsWith("v1.2.2"));
+        Chk("v285 buildtag", Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1") || Core.BuildTag.StartsWith("v1.2.2") || Core.BuildTag.StartsWith("v1.2.3"));
         Chk("v285 workbench scrollbars hidden", WorkbenchLayoutController.WbVerticalBarVisibility == System.Windows.Controls.ScrollBarVisibility.Hidden);
         int t1 = ScrollFx.BeginTransition("test1");
         Chk("v285 suppress on", ScrollFx.TransitionSuppressed);
@@ -2395,7 +2398,7 @@ static partial class SelfTest
     // ================= v288/v289: 悬停原地纵向跳起 + 去挤压 + 工作台就近预览 =================
     static void V288HoverBounceTests()
     {
-        Chk("v293 buildtag", Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1") || Core.BuildTag.StartsWith("v1.2.2") || Core.BuildTag.StartsWith("v1.2"));
+        Chk("v293 buildtag", Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1") || Core.BuildTag.StartsWith("v1.2.2") || Core.BuildTag.StartsWith("v1.2.3") || Core.BuildTag.StartsWith("v1.2"));
         Chk("v292 dwell 120ms quiet 60ms", HoverDockController.DwellMs == 120 && HoverDockController.SettleQuietMs == 60);
         Chk("v292 dwell gate fast sweep skip", !HoverDockController.DwellReady(80, 80) && !HoverDockController.DwellReady(119, 80)
             && !HoverDockController.DwellReady(150, 20) && HoverDockController.DwellReady(120, 60) && HoverDockController.DwellReady(200, 61));
@@ -2469,7 +2472,7 @@ static partial class SelfTest
 
     static void V286BounceHoverTests()
     {
-        Chk("v286 buildtag", Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1") || Core.BuildTag.StartsWith("v1.2.2"));
+        Chk("v286 buildtag", Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1") || Core.BuildTag.StartsWith("v1.2.2") || Core.BuildTag.StartsWith("v1.2.3"));
         Chk("v286 edge at top", ScrollFx.AtEdge(0.0, 600.0, 120));
         Chk("v286 edge at bottom", ScrollFx.AtEdge(600.0, 600.0, -120));
         Chk("v286 not at edge", !ScrollFx.AtEdge(300.0, 600.0, -120) && !ScrollFx.AtEdge(300.0, 600.0, 120));
@@ -3068,4 +3071,265 @@ static partial class SelfTest
         Check("v274 reorder invalid src", WorkbenchPointerController.WbReorderIndex(10, 9, tops, hs, 0) == -1, "bad");
         Check("v274 reorder invalid args", WorkbenchPointerController.WbReorderIndex(10, 0, null, hs, 0) == -1, "bad");
     }
+
+    // v310-signature: five signature themes, effect kinds, ambient layer, card skin, icon fx, pill skin
+    static void V310ThemeTests()
+    {
+        string saved = ThemeManager.CurrentId;
+        bool savedEnabled = ThemeFxRuntime.Enabled;
+        try
+        {
+            string[] sigs = { "aurora", "blueprint", "film", "forest", "ocean" };
+            string[] kinds = { "aurora", "blueprint", "film", "forest", "ocean" };
+            string[] classics = { "fluent", "graphite", "paper", "obsidian", "glacier", "sakura" };
+            int sigCount = 0, classicCount = 0;
+            for (int i = 0; i < ThemeManager.BuiltinSpecs.Count; i++)
+            {
+                if (ThemeManager.BuiltinSpecs[i].IsSignature) sigCount++; else classicCount++;
+            }
+            Eq("v310 signature count", 5, sigCount);
+            Eq("v310 classic count", 6, classicCount);
+            for (int i = 0; i < sigs.Length; i++)
+            {
+                ThemeSpec t = ThemeManager.Find(sigs[i]);
+                Check("v310 signature kind " + sigs[i], t != null && t.IsSignature && t.FxKind == kinds[i], t == null ? "null" : t.FxKind);
+                string err = "";
+                Check("v310 theme validates " + sigs[i], t != null && ThemeManager.ValidateTheme(t, out err), t == null ? "null" : err);
+            }
+            for (int i = 0; i < classics.Length; i++)
+            {
+                ThemeSpec t = ThemeManager.Find(classics[i]);
+                Check("v310 classic has no fx " + classics[i], t != null && !t.IsSignature && string.IsNullOrEmpty(t.FxKind), t == null ? "null" : t.FxKind);
+            }
+            ThemeSpec aur = ThemeManager.Find("aurora");
+            Check("v310 aurora radii", aur != null && aur.CardRadius == 16 && aur.FieldRadius == 10 && aur.RowRadius == 10 && aur.PanelRadius == 20, aur == null ? "null" : (aur.CardRadius + "/" + aur.FieldRadius + "/" + aur.RowRadius + "/" + aur.PanelRadius));
+            Check("v310 aurora palette", aur != null && aur.Accent == "#5CE1E6" && aur.AccentText == "#8FF4F4" && aur.BgFrom == "#0A1D3E" && aur.BgTo == "#040A16", aur == null ? "null" : (aur.Accent + "/" + aur.AccentText + "/" + aur.BgFrom + "/" + aur.BgTo));
+            ThemeSpec bp = ThemeManager.Find("blueprint");
+            Check("v310 blueprint radii", bp != null && bp.CardRadius == 6 && bp.FieldRadius == 4 && bp.RowRadius == 4 && bp.PanelRadius == 10, bp == null ? "null" : (bp.CardRadius + "/" + bp.FieldRadius + "/" + bp.RowRadius + "/" + bp.PanelRadius));
+            Check("v310 blueprint palette", bp != null && bp.Accent == "#6FDFFF" && bp.AccentText == "#A6EEFF" && bp.BgFrom == "#0A263C" && bp.BgTo == "#04101D", bp == null ? "null" : (bp.Accent + "/" + bp.AccentText + "/" + bp.BgFrom + "/" + bp.BgTo));
+            ThemeSpec film = ThemeManager.Find("film");
+            Check("v310 film radii", film != null && film.CardRadius == 8 && film.FieldRadius == 6 && film.RowRadius == 6 && film.PanelRadius == 14, film == null ? "null" : (film.CardRadius + "/" + film.FieldRadius + "/" + film.RowRadius + "/" + film.PanelRadius));
+            Check("v310 film palette", film != null && film.Accent == "#E6B26B" && film.AccentText == "#F5CC8E" && film.BgFrom == "#2A1D13" && film.BgTo == "#120C08", film == null ? "null" : (film.Accent + "/" + film.AccentText + "/" + film.BgFrom + "/" + film.BgTo));
+            ThemeSpec forest = ThemeManager.Find("forest");
+            Check("v310 forest radii", forest != null && forest.CardRadius == 14 && forest.FieldRadius == 8 && forest.RowRadius == 8 && forest.PanelRadius == 18, forest == null ? "null" : (forest.CardRadius + "/" + forest.FieldRadius + "/" + forest.RowRadius + "/" + forest.PanelRadius));
+            Check("v310 forest palette", forest != null && forest.Accent == "#6FD49A" && forest.AccentText == "#A7E9C5" && forest.BgFrom == "#0F2A1C" && forest.BgTo == "#081811", forest == null ? "null" : (forest.Accent + "/" + forest.AccentText + "/" + forest.BgFrom + "/" + forest.BgTo));
+            ThemeSpec ocean = ThemeManager.Find("ocean");
+            Check("v310 ocean radii", ocean != null && ocean.CardRadius == 16 && ocean.FieldRadius == 8 && ocean.RowRadius == 8 && ocean.PanelRadius == 18, ocean == null ? "null" : (ocean.CardRadius + "/" + ocean.FieldRadius + "/" + ocean.RowRadius + "/" + ocean.PanelRadius));
+            Check("v310 ocean background", ocean != null && ocean.Accent == "#5AD1D6" && ocean.AccentText == "#7FEAF0" && ocean.BgFrom == "#0A2735" && ocean.BgTo == "#04141F", ocean == null ? "null" : (ocean.BgFrom + "/" + ocean.BgTo));
+
+            Check("v310 settings default themeFx", (new Settings()).ThemeFx == 1, (new Settings()).ThemeFx.ToString());
+
+            ThemeService.Init("aurora");
+            Check("v310 fx kind aurora", ThemeFxRuntime.Kind == "aurora" && ThemeFxRuntime.IsSignature, ThemeFxRuntime.Kind);
+            ThemeFxRuntime.Enabled = false;
+            Check("v310 fx off inactive", !ThemeFxRuntime.Active, "off");
+            ThemeFxRuntime.Enabled = true;
+            Check("v310 fx active respects reduced", ThemeFxRuntime.Active == !Fx.ReducedMotion, "rm=" + Fx.ReducedMotion);
+
+            // ambient layer: non-hit-test layer, visible for signature, collapsed for classic
+            Grid layers = new Grid();
+            ThemeAmbientLayer.Install(layers);
+            Check("v310 ambient install", layers.Children.Count == 1 && layers.Children[0] is FrameworkElement && !((UIElement)layers.Children[0]).IsHitTestVisible, layers.Children.Count.ToString());
+            Check("v310 ambient aurora visible", layers.Children.Count == 1 && ((UIElement)layers.Children[0]).Visibility == Visibility.Visible, "");
+            ThemeService.Init("graphite");
+            ThemeAmbientLayer.Refresh();
+            Check("v310 ambient classic hidden", layers.Children.Count == 1 && ((UIElement)layers.Children[0]).Visibility == Visibility.Collapsed, "");
+
+            // card skin: v311 选中/定位都不再给卡片加外框、底板、外光晕或装饰层；效果只留在图标本体
+            Border cb = new Border(); Grid cg = new Grid(); cb.Child = cg;
+            ThemeSkin.ApplyCard(cb, true, false);
+            Check("v311 skin classic no decor", cg.Children.Count == 0 && cb.BorderBrush == null, cg.Children.Count.ToString());
+            string[] skinKinds = { "aurora", "blueprint", "film", "forest", "ocean" };
+            for (int si = 0; si < skinKinds.Length; si++)
+            {
+                ThemeService.Init(skinKinds[si]);
+                Border sb = new Border(); Grid sg = new Grid(); sb.Child = sg;
+                SolidColorBrush sentinel = new SolidColorBrush(Color.FromRgb(1, 2, 3));
+                sb.BorderBrush = sentinel;
+                sb.Background = Brushes.Transparent;
+                ThemeSkin.ApplyCard(sb, true, false);
+                Check("v311 skin " + skinKinds[si] + " no outer frame", sg.Children.Count == 0 && ReferenceEquals(sb.BorderBrush, sentinel) && sb.Effect == null, "children=" + sg.Children.Count);
+                ThemeSkin.ApplyCard(sb, true, true);
+                ThemeSkin.ApplyCard(sb, false, false);
+                Check("v311 skin " + skinKinds[si] + " locate/unselect neutral", sg.Children.Count == 0 && ReferenceEquals(sb.BorderBrush, sentinel) && sb.Effect == null, "");
+            }
+
+            // pill skin
+            Border pill = new Border(); TextBlock ptxt = new TextBlock();
+            ThemeService.Init("aurora");
+            ThemeSkin.ApplyPill(pill, ptxt);
+            Check("v310 pill aurora", pill.Background is LinearGradientBrush && pill.CornerRadius.TopLeft == 10 && pill.BorderThickness.Left == 0 && ptxt.Foreground is SolidColorBrush, "");
+            ThemeService.Init("blueprint");
+            ThemeSkin.ApplyPill(pill, ptxt);
+            SolidColorBrush pbg = pill.Background as SolidColorBrush;
+            SolidColorBrush pfg = ptxt.Foreground as SolidColorBrush;
+            Check("v310 pill blueprint", pbg != null && pbg.Color == Color.FromRgb(0x0B, 0x21, 0x38) && pill.CornerRadius.TopLeft == 1 && pill.BorderThickness.Left == 1 && pfg != null && pfg.Color == Color.FromRgb(0x63, 0xD6, 0xF7), "");
+            ThemeService.Init("film");
+            ThemeSkin.ApplyPill(pill, ptxt);
+            pbg = pill.Background as SolidColorBrush; pfg = ptxt.Foreground as SolidColorBrush;
+            Check("v310 pill film", pbg != null && pbg.Color == Color.FromRgb(0xE0, 0xA4, 0x58) && pill.CornerRadius.TopLeft == 3 && pfg != null && pfg.Color == Color.FromRgb(0x12, 0x0C, 0x08), "");
+            ThemeService.Init("graphite");
+            ThemeSkin.ApplyPill(pill, ptxt);
+            Check("v310 pill classic", ReferenceEquals(pill.Background, UiTheme.Accent) && pill.CornerRadius.TopLeft == Ui.RSm && pill.BorderThickness.Left == 0, "");
+
+            // icon micro fx: adds/removes non-hit-test layer on the icon container Grid
+            Grid host = new Grid(); Grid glow = new Grid(); host.Children.Add(glow);
+            ThemeService.Init("aurora");
+            ThemeIconFx.Apply(glow, true);
+            Check("v310 iconfx adds overlay", host.Children.Count == 2 && !((UIElement)host.Children[1]).IsHitTestVisible && ((UIElement)host.Children[1]).Visibility == Visibility.Visible, "children=" + host.Children.Count);
+            ThemeIconFx.Apply(glow, false);
+            Check("v310 iconfx hides on deselect", host.Children.Count == 2 && ((UIElement)host.Children[1]).Visibility == Visibility.Collapsed, "");
+            ThemeService.Init("graphite");
+            Grid host2 = new Grid(); Grid glow2 = new Grid(); host2.Children.Add(glow2);
+            ThemeIconFx.Apply(glow2, true);
+            Check("v310 iconfx classic none", host2.Children.Count == 1, host2.Children.Count.ToString());
+
+            // v313: theme micro-fx rework (icon-aligned blueprint, looping film/aurora/forest loops, ocean rock)
+            Grid oh = new Grid { Width = 52, Height = 52 };
+            Image oi = new Image { Width = 40, Height = 40, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            oh.Children.Add(oi);
+            Grid og = new Grid(); oh.Children.Add(og);
+            ThemeService.Init("ocean");
+            ThemeIconFx.Apply(og, true);
+            Rect orc = ThemeIconFx.IconRectForTest(oh, oi);
+            Check("v313 icon rect centered", Math.Abs(orc.X - 6) < 0.01 && Math.Abs(orc.Y - 6) < 0.01 && Math.Abs(orc.Width - 40) < 0.01 && Math.Abs(orc.Height - 40) < 0.01, orc.ToString());
+            Check("v313 ocean rock attached active", ThemeIconFx.OceanRockAttached(oi) && ThemeIconFx.OceanRockActive(oi), "");
+            Check("v313 ocean layer below glow", oh.Children.Count == 3 && !((UIElement)oh.Children[2]).IsHitTestVisible && ((UIElement)oh.Children[2]).Visibility == Visibility.Visible && Panel.GetZIndex(og) > Panel.GetZIndex((UIElement)oh.Children[2]), "z=" + Panel.GetZIndex(og) + "/" + Panel.GetZIndex((UIElement)oh.Children[2]));
+            ThemeIconFx.Apply(og, true);
+            Check("v313 ocean repeat apply stays attached", oh.Children.Count == 3 && ThemeIconFx.OceanRockActive(oi), "");
+            ThemeIconFx.Apply(og, false);
+            Check("v313 ocean deselect upright detach", oh.Children.Count == 3 && ((UIElement)oh.Children[2]).Visibility == Visibility.Collapsed && !ThemeIconFx.OceanRockAttached(oi) && ThemeIconFx.OceanRockUpright(oi), "att=" + ThemeIconFx.OceanRockAttached(oi) + " up=" + ThemeIconFx.OceanRockUpright(oi));
+            string[] sigKinds = new string[] { "aurora", "blueprint", "film", "forest", "ocean" };
+            foreach (string sk in sigKinds)
+            {
+                ThemeService.Init(sk);
+                Grid kh = new Grid { Width = 52, Height = 52 };
+                Image ki = new Image { Width = 40, Height = 40, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                kh.Children.Add(ki);
+                Grid kg = new Grid(); kh.Children.Add(kg);
+                ThemeIconFx.Apply(kg, true);
+                bool vis = kh.Children.Count == 3 && !((UIElement)kh.Children[2]).IsHitTestVisible && ((UIElement)kh.Children[2]).Visibility == Visibility.Visible;
+                ThemeIconFx.Apply(kg, true);
+                vis = vis && kh.Children.Count == 3 && ((UIElement)kh.Children[2]).Visibility == Visibility.Visible;
+                ThemeIconFx.Apply(kg, false);
+                bool hid = kh.Children.Count == 3 && ((UIElement)kh.Children[2]).Visibility == Visibility.Collapsed;
+                Check("v313 kind apply cycle " + sk, vis && hid, "vis=" + vis + " hid=" + hid);
+                if (sk == "ocean") Check("v313 ocean released after cycle", !ThemeIconFx.OceanRockAttached(ki) && ThemeIconFx.OceanRockUpright(ki), "");
+            }
+            // switching kind while selected must release the old ocean transform
+            ThemeService.Init("aurora");
+            Grid swHost = new Grid { Width = 52, Height = 52 };
+            Image swIcon = new Image { Width = 40, Height = 40, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            swHost.Children.Add(swIcon); Grid swGlow = new Grid(); swHost.Children.Add(swGlow);
+            ThemeIconFx.Apply(swGlow, true);
+            ThemeService.Init("ocean"); ThemeIconFx.Apply(swGlow, true);
+            bool sw1 = ThemeIconFx.OceanRockAttached(swIcon);
+            ThemeService.Init("blueprint"); ThemeIconFx.Apply(swGlow, true);
+            bool sw2 = ThemeIconFx.OceanRockAttached(swIcon);
+            Check("v313 kind switch releases ocean", sw1 && !sw2 && swHost.Children.Count == 3 && ((UIElement)swHost.Children[2]).Visibility == Visibility.Visible, "sw1=" + sw1 + " sw2=" + sw2);
+            ThemeIconFx.Apply(swGlow, false);
+
+            // v314: 第二轮用户反馈修复断言（极光横向光幕 / 海雾幅度 / 蓝图真实布局居中+无缝扫描 / live 切换清理）
+            ThemeService.Init("aurora");
+            Grid ah = new Grid { Width = 52, Height = 52 };
+            Image ai = new Image { Width = 40, Height = 40, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            ah.Children.Add(ai);
+            Grid ag = new Grid();
+            ah.Children.Add(ag);
+            ThemeIconFx.Apply(ag, true);
+            int ael;
+            bool ahor;
+            double aop;
+            bool aoki = ThemeIconFx.AuroraInfoForTest(ah, out ael, out ahor, out aop);
+            Check("v314 aurora horizontal curtains", aoki && ael >= 6 && ahor && aop >= 0.5 && aop <= 0.88, "el=" + ael + " hor=" + ahor + " op=" + aop.ToString("0.00"));
+            Check("v314 aurora moved off vertical bars", ael >= 6 && aop < 0.9, "el=" + ael + " op=" + aop.ToString("0.00"));
+
+            ThemeService.Init("ocean");
+            Grid oh2 = new Grid { Width = 52, Height = 52 };
+            Image oi2 = new Image { Width = 40, Height = 40, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            oh2.Children.Add(oi2);
+            Grid og2 = new Grid();
+            oh2.Children.Add(og2);
+            ThemeIconFx.Apply(og2, true);
+            double swing;
+            bool oceanDisc;
+            int oceanCycle;
+            bool oSpec = ThemeIconFx.OceanAnimSpecForTest(out swing, out oceanDisc, out oceanCycle);
+            Check("v314 ocean swing amplitude", oSpec && swing >= 4.0 && swing <= 5.2 && !oceanDisc && oceanCycle >= 2800 && ThemeIconFx.OceanRockAttached(oi2) && ThemeIconFx.OceanRockActive(oi2), "swing=" + swing + " cycle=" + oceanCycle + " disc=" + oceanDisc);
+            ThemeService.Init("aurora");
+            ThemeIconFx.Apply(og2, true);
+            Check("v314 ocean kind switch releases swing", !ThemeIconFx.OceanRockAttached(oi2) && ThemeIconFx.OceanRockUpright(oi2) && oh2.Children.Count == 3, "children=" + oh2.Children.Count);
+
+            ThemeService.Init("blueprint");
+            Grid bh = new Grid { Width = 52, Height = 52 };
+            Image bi = new Image { Width = 40, Height = 40, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            bh.Children.Add(bi);
+            Grid bg2 = new Grid();
+            bh.Children.Add(bg2);
+            bh.Measure(new Size(52, 52));
+            bh.Arrange(new Rect(0, 0, 52, 52));
+            ThemeIconFx.Apply(bg2, true);
+            string bdet;
+            bool bcent = ThemeIconFx.BlueprintCenterAlignedForTest(bh, out bdet);
+            bool bscan = ThemeIconFx.BlueprintScanSeamlessForTest(bh);
+            Check("v314 blueprint frame centered arranged", bcent, bdet);
+            Check("v314 blueprint scan seamless loop", bscan, "seamless=" + bscan);
+            int[] hostSizes = new int[] { 26, 22, 38 };
+            foreach (int hs in hostSizes)
+            {
+                Grid ch = new Grid { Width = hs, Height = hs };
+                Image ci = new Image { Width = hs, Height = hs, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                ch.Children.Add(ci);
+                Grid cg2 = new Grid();
+                ch.Children.Add(cg2);
+                ch.Measure(new Size(hs, hs));
+                ch.Arrange(new Rect(0, 0, hs, hs));
+                ThemeIconFx.Apply(cg2, true);
+                string cdet;
+                bool ccent = ThemeIconFx.BlueprintCenterAlignedForTest(ch, out cdet);
+                Check("v314 blueprint centered host=" + hs, ccent && ch.Children.Count == 3, cdet);
+            }
+            bh.Width = 60;
+            bh.Height = 60;
+            bh.Measure(new Size(60, 60));
+            bh.Arrange(new Rect(0, 0, 60, 60));
+            string bdet2;
+            bool reflowed = ThemeIconFx.ReflowForTest(bh);
+            bool bcent2 = ThemeIconFx.BlueprintCenterAlignedForTest(bh, out bdet2);
+            Check("v314 blueprint reflow on resize", reflowed && bcent2 && bdet2 != bdet && bdet2.Contains("30.00"), bdet2);
+
+            ThemeService.Init("aurora");
+            Grid lh = new Grid { Width = 52, Height = 52 };
+            Image li2 = new Image { Width = 40, Height = 40, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            lh.Children.Add(li2);
+            Grid lg2 = new Grid();
+            lh.Children.Add(lg2);
+            ThemeIconFx.Apply(lg2, true);
+            string k1 = ThemeIconFx.LayerKindForTest(lh);
+            int released = ThemeIconFx.ReleaseAll();
+            bool cleared = lh.Children.Count == 2 && ThemeIconFx.LayerKindForTest(lh) == "";
+            ThemeService.Init("ocean");
+            ThemeIconFx.Apply(lg2, true);
+            string k2 = ThemeIconFx.LayerKindForTest(lh);
+            bool noStack = lh.Children.Count == 3 && ThemeIconFx.OceanRockAttached(li2) && ThemeIconFx.OceanRockActive(li2);
+            ThemeService.Init("blueprint");
+            ThemeIconFx.Apply(lg2, true);
+            string k3 = ThemeIconFx.LayerKindForTest(lh);
+            bool noStack2 = lh.Children.Count == 3 && !ThemeIconFx.OceanRockAttached(li2) && k3 == "blueprint";
+            ThemeService.Init("graphite");
+            ThemeIconFx.Apply(lg2, true);
+            bool classicGone = lh.Children.Count == 2 && ThemeIconFx.LayerKindForTest(lh) == "";
+            Check("v314 live release clears layers", released >= 1 && k1 == "aurora" && cleared, "rel=" + released + " k1=" + k1 + " ch=" + lh.Children.Count);
+            Check("v314 live reapply no stacking", k2 == "ocean" && noStack && noStack2, "k2=" + k2 + " k3=" + k3 + " ch=" + lh.Children.Count);
+            Check("v314 classic clears icon fx layer", classicGone, "ch=" + lh.Children.Count + " kind=" + ThemeIconFx.LayerKindForTest(lh));
+            ThemeIconFx.ReleaseAll();
+        }
+        finally
+        {
+            ThemeFxRuntime.Enabled = savedEnabled;
+            ThemeService.Init(saved);
+            ThemeAmbientLayer.Refresh();
+        }
+    }
+
 }

@@ -72,6 +72,8 @@ class DeskApp : IDrawerHost
         Fx.ApplySettingReduced(S.ReduceMotion);
         Fx.RefreshReduced();
         Fx.LogReducedOnce();
+        ThemeFxRuntime.Enabled = S.ThemeFx != 0;
+        Log.Write("themeFx=" + (ThemeFxRuntime.Enabled ? 1 : 0) + " fx=" + ThemeFxRuntime.Kind + " active=" + (ThemeFxRuntime.Active ? 1 : 0));
         ScrollFx.Install();
         // dev hook: DESKDRAWER_THEME_IO=list | import|<path> | export|<path>
         string tio = Environment.GetEnvironmentVariable("DESKDRAWER_THEME_IO");

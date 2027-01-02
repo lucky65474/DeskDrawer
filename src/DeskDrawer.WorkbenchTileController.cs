@@ -129,6 +129,37 @@ sealed class WorkbenchTileController
         t.Margin = new Thickness(0, 6, 0, 0);
         sp.Children.Add(t);
         _h.WbNameBlocks[it.Key] = t;
+        // v312: 工作台瓦片同样使用卡片内原地编辑（与标准抽屉卡片同一套 InlineEdits/提交链路）
+        TextBox wbEdit = new TextBox();
+        wbEdit.Name = "InlineEdit";
+        wbEdit.Text = it.DisplayName;
+        wbEdit.FontSize = nameFs;
+        wbEdit.Height = 26;
+        wbEdit.Width = CardLabel.EditWidth(it.DisplayName, nameFs, Math.Max(20, width - 8), 150);
+        wbEdit.HorizontalAlignment = HorizontalAlignment.Center;
+        wbEdit.Padding = new Thickness(2, 0, 2, 0);
+        wbEdit.TextAlignment = TextAlignment.Center;
+        wbEdit.VerticalContentAlignment = VerticalAlignment.Center;
+        wbEdit.Foreground = UiTheme.Text1;
+        wbEdit.Background = UiTheme.SelectedBg;
+        wbEdit.BorderBrush = UiTheme.Accent;
+        wbEdit.BorderThickness = new Thickness(1);
+        wbEdit.Margin = new Thickness(0, 6, 0, 0);
+        wbEdit.Visibility = Visibility.Collapsed;
+        wbEdit.IsHitTestVisible = true;
+        wbEdit.KeyDown += delegate(object s, KeyEventArgs ke)
+        {
+            if (ke.Key == Key.Enter) { _h.CommitInlineRename(); ke.Handled = true; }
+            else if (ke.Key == Key.Escape) { _h.CancelInlineRename(true); ke.Handled = true; }
+        };
+        wbEdit.LostKeyboardFocus += delegate(object s, KeyboardFocusChangedEventArgs kf)
+        {
+            TextBox tb = s as TextBox;
+            if (tb == null || tb.Visibility != Visibility.Visible) return;
+            tb.Dispatcher.BeginInvoke(new Action(delegate { if (_h.ShellActive) _h.CommitInlineRename(); }), System.Windows.Threading.DispatcherPriority.Input);
+        };
+        sp.Children.Add(wbEdit);
+        _h.InlineEdits[it.Key] = wbEdit;
         if (scope != CanvasStore.ScopeApp && it.Virtual == null)
         {
             string meta = _h.WbMetaText(it);
@@ -247,9 +278,21 @@ sealed class WorkbenchTileController
             kv.Value.Background = Brushes.Transparent;
             kv.Value.BorderBrush = Brushes.Transparent;
             FrameworkElement fx = null;
-            if (_h.WbFx.TryGetValue(kv.Key, out fx)) SelectionFx.Apply(fx, on, Fx.ReducedMotion);
+            if (_h.WbFx.TryGetValue(kv.Key, out fx))
+            {
+                if (ThemeFxRuntime.IsSignature) SelectionFx.Reset(fx);
+                else SelectionFx.Apply(fx, on, Fx.ReducedMotion);
+            }
             FrameworkElement gl = null;
             if (_h.WbGlows.TryGetValue(kv.Key, out gl)) SelGlow.Apply(gl, on, Fx.ReducedMotion);
+            // v310: 工作台瓦片按网格/紧凑形态套特色主题选中皮肤与图标微动效
+            try { ThemeSkin.ApplyCard(kv.Value, on, false); }
+            catch (Exception __ex) { Log.Swallow(__ex); }
+            if (gl != null)
+            {
+                try { ThemeIconFx.Apply(gl, on); }
+                catch (Exception __ex2) { Log.Swallow(__ex2); }
+            }
         }
     }
 

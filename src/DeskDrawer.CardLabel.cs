@@ -49,6 +49,21 @@ static class CardLabel
     public const double CompactLabelSize = Ui.FsCaption;                       // 11
     public const double CompactLabelMaxHeight = 18;
 
+    // v312: 卡片内原地改名框的宽度估算（只用于编辑框，不参与常驻排版；保证常见文件名/文件夹名完整可见）
+    public static double EditWidth(string name, double fontSize, double minWidth, double maxWidth)
+    {
+        if (string.IsNullOrEmpty(name)) return minWidth;
+        double w = 16;
+        for (int i = 0; i < name.Length; i++)
+        {
+            char c = name[i];
+            w += c >= 0x2E80 ? fontSize * 1.02 : fontSize * 0.58;
+        }
+        if (w < minWidth) w = minWidth;
+        if (w > maxWidth) w = maxWidth;
+        return w;
+    }
+
     public const int MaxLines = 2;
     public const string Ellipsis = "\u2026";
 

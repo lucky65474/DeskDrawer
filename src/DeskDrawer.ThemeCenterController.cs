@@ -14,6 +14,7 @@ sealed class ThemeCenterController
     readonly IThemeCenterHost _h;
     UIElement _root;
     StackPanel _list;
+    ScrollViewer _scroll;   // v310 QA: 主题中心列表滚动（DESKDRAWER_QA_TC_SCROLL）
     TextBlock _info;
     bool _returnToSettings;   // v226: 从设置中心进入时，关闭主题中心回到设置中心
 
@@ -42,6 +43,20 @@ sealed class ThemeCenterController
             _returnToSettings = returnToSettings;
             Build();
             Log.Write("theme center open" + (returnToSettings ? " from=settings" : ""));
+            string __qaScroll = Environment.GetEnvironmentVariable("DESKDRAWER_QA_TC_SCROLL");
+            if (!string.IsNullOrEmpty(__qaScroll))
+            {
+                double __off;
+                bool __ok = double.TryParse(__qaScroll, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out __off);
+                _h.PostToUi(delegate
+                {
+                    if (_scroll == null) return;
+                    _scroll.UpdateLayout();
+                    double go = __ok ? __off : _scroll.ScrollableHeight;
+                    _scroll.ScrollToVerticalOffset(go);
+                    Log.Write("qa theme center scroll " + go.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " max=" + _scroll.ScrollableHeight.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture));
+                });
+            }
         }
         catch (Exception ex) { Log.Swallow(ex); }
     }
@@ -73,6 +88,7 @@ sealed class ThemeCenterController
         UIElement closing = _root;
         _root = null;
         _list = null;
+        _scroll = null;
         _info = null;
         _h.RemoveOverlayAnimated(closing);   // v110
         Log.Write("theme center close");
@@ -293,6 +309,17 @@ sealed class ThemeCenterController
         StackPanel nameLine = new StackPanel();
         nameLine.Orientation = Orientation.Horizontal;
         nameLine.Children.Add(Ui.Txt(spec.Name, Ui.FsBodyS, UiTheme.Text1, FontWeights.SemiBold));
+        if (!string.IsNullOrEmpty(spec.FxKind))
+        {
+            Border fxBadge = new Border();
+            fxBadge.Margin = new Thickness(6, 0, 0, 0);
+            fxBadge.Padding = new Thickness(5, 1, 5, 1);
+            fxBadge.CornerRadius = new CornerRadius(Ui.RXs);
+            fxBadge.Background = UiTheme.AccentTint;
+            fxBadge.VerticalAlignment = VerticalAlignment.Center;
+            fxBadge.Child = Ui.Txt("特色", Ui.FsCaption, UiTheme.AccentText, FontWeights.SemiBold);
+            nameLine.Children.Add(fxBadge);
+        }
         if (cur)
         {
             Border badge = new Border();
@@ -307,6 +334,7 @@ sealed class ThemeCenterController
         mid.Children.Add(nameLine);
 
         string meta = spec.Builtin ? "内置主题" : "主题包";
+        if (!string.IsNullOrEmpty(spec.FxKind)) meta = spec.Builtin ? "内置特色主题" : "特色主题包";
         if (!spec.Builtin)
         {
             if (!string.IsNullOrEmpty(spec.Author)) meta += " · " + spec.Author;
@@ -316,7 +344,7 @@ sealed class ThemeCenterController
         mt.Margin = new Thickness(0, 3, 0, 0);
         mid.Children.Add(mt);
 
-        string desc = BgKindText(spec.BgKind) + "背景 · 圆角 " + spec.CardRadius + "/" + spec.FieldRadius + "/" + spec.RowRadius;
+        string desc = (string.IsNullOrEmpty(spec.FxKind) ? "" : spec.FxKind + " · ") + BgKindText(spec.BgKind) + "背景 · 圆角 " + spec.CardRadius + "/" + spec.FieldRadius + "/" + spec.RowRadius;
         TextBlock dt = Ui.Txt(desc, Ui.FsCaption, UiTheme.Text3, FontWeights.Normal);
         dt.Margin = new Thickness(0, 2, 0, 0);
         mid.Children.Add(dt);
@@ -347,22 +375,60 @@ sealed class ThemeCenterController
         return row;
     }
 
+    TextBlock GroupHeader(string title)
+    {
+        TextBlock h = Ui.Txt(title, Ui.FsLabel, UiTheme.Text3, FontWeights.SemiBold);
+        h.Margin = new Thickness(2, 10, 0, 6);
+        return h;
+    }
+
     void RebuildList()
     {
         if (_list == null) return;
         _list.Children.Clear();
-        List<ThemeSpec> all = new List<ThemeSpec>();
-        for (int i = 0; i < ThemeManager.BuiltinSpecs.Count; i++) all.Add(ThemeManager.BuiltinSpecs[i]);
+        List<ThemeSpec> classic = new List<ThemeSpec>();
+        List<ThemeSpec> signature = new List<ThemeSpec>();
+        for (int i = 0; i < ThemeManager.BuiltinSpecs.Count; i++)
+        {
+            ThemeSpec b = ThemeManager.BuiltinSpecs[i];
+            if (!string.IsNullOrEmpty(b.FxKind)) signature.Add(b);
+            else classic.Add(b);
+        }
+        // 已装主题包：带 FxKind 归特色组，其余归经典组
         List<ThemeSpec> packs = new List<ThemeSpec>(ThemeManager.Installed);
         packs.Sort(delegate (ThemeSpec a, ThemeSpec b) { return string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase); });
-        for (int i = 0; i < packs.Count; i++) all.Add(packs[i]);
-        if (all.Count == 0)
+        for (int i = 0; i < packs.Count; i++)
+        {
+            if (!string.IsNullOrEmpty(packs[i].FxKind)) signature.Add(packs[i]);
+            else classic.Add(packs[i]);
+        }
+        // v310: 特色主题固定展示顺序 极光→蓝图→胶片→森林→海雾（其余主题包按名称排后）
+        string[] sigOrder = new string[] { "aurora", "blueprint", "film", "forest", "ocean" };
+        signature.Sort(delegate (ThemeSpec a, ThemeSpec b)
+        {
+            int ia = Array.IndexOf(sigOrder, a.Id ?? "");
+            int ib = Array.IndexOf(sigOrder, b.Id ?? "");
+            if (ia < 0) ia = 100;
+            if (ib < 0) ib = 100;
+            if (ia != ib) return ia - ib;
+            return string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase);
+        });
+        if (classic.Count > 0)
+        {
+            _list.Children.Add(GroupHeader("经典主题（" + classic.Count + "）"));
+            for (int i = 0; i < classic.Count; i++) _list.Children.Add(BuildRow(classic[i]));
+        }
+        if (signature.Count > 0)
+        {
+            _list.Children.Add(GroupHeader("特色主题（" + signature.Count + "）"));
+            for (int i = 0; i < signature.Count; i++) _list.Children.Add(BuildRow(signature[i]));
+        }
+        if (_list.Children.Count == 0)
         {
             TextBlock empty = Ui.Txt("还没有可用主题", Ui.FsLabel, UiTheme.Text3, FontWeights.Normal);
             empty.Margin = new Thickness(6, 16, 0, 16);
             _list.Children.Add(empty);
         }
-        for (int i = 0; i < all.Count; i++) _list.Children.Add(BuildRow(all[i]));
         if (_info != null)
             _info.Text = "内置 " + ThemeManager.BuiltinSpecs.Count + " 套 · 已装 " + ThemeManager.Installed.Count + " 套";
     }
@@ -428,6 +494,7 @@ sealed class ThemeCenterController
         sv.HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
         sv.MaxHeight = 470;
         sv.Content = _list;
+        _scroll = sv;
         Ui.DarkScrollBars(sv);
         Grid.SetRow(sv, 1);
         cg.Children.Add(sv);
