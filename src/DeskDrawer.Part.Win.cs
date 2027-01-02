@@ -169,31 +169,70 @@ void StartGlassAndCapture() { SurfaceInitCtl.StartGlassAndCapture(); }
     int _suppressOpenPromptsUntil;
     internal bool OpenPromptsSuppressed() { return unchecked(_suppressOpenPromptsUntil - Environment.TickCount) > 0; }
 
-    internal void OpenDesktopNewFiles(List<string> paths)
+    internal void OpenDesktopNewFiles(List<string> paths) { OpenDesktopNewItems(paths, null, null); }
+
+    /// <summary>v1.2.2-locate: 桌面根新增文件/文件夹 → 打开文件页、清除搜索/筛选/画布筛选、定位首位并滚到首排；
+    /// 首个是「新建文件夹」时进入内联重命名。paths 已按检测顺序（sequence）排序。</summary>
+    internal void OpenDesktopNewItems(List<string> paths, List<bool> isFolder, List<bool> isNewFolder)
     {
         try
         {
             if (paths == null || paths.Count == 0) return;
-            if (_app == null || _app.S == null || !_app.S.AutoOpenNewFile) return;
+            if (!LocateShouldOpen(_app == null ? null : _app.S)) return;
+            int ti = -1;
             string target = null;
+            bool tFolder = false;
+            bool tNew = false;
             for (int i = 0; i < paths.Count; i++)
             {
                 string p = paths[i];
-                if (!string.IsNullOrEmpty(p) && File.Exists(p)) { target = p; break; }
+                if (string.IsNullOrEmpty(p)) continue;
+                bool isDir = isFolder != null && i < isFolder.Count && isFolder[i];
+                if (!WatchController.IsDirectChildOf(p, DesktopPath)) continue;
+                if (isDir ? !Directory.Exists(p) : !File.Exists(p)) continue;
+                ti = i; target = p; tFolder = isDir;
+                tNew = isDir && isNewFolder != null && i < isNewFolder.Count && isNewFolder[i];
+                break;
             }
             if (target == null) return;
+            bool autoRename = LocateAutoRenameFor(tFolder, tNew);
             _suppressOpenPromptsUntil = unchecked(Environment.TickCount + 1800);
-            if (!IsVisible) OpenDrawer(false);
-            if (_search != null && _search.Text.Length > 0) _search.Text = "";
-            if (_filter != FilterKind.All || _tagFilter != null)
+            _locatePreserve = true;
+            try
             {
-                _filter = FilterKind.All;
-                _tagFilter = null;
-                UpdateFilterVisual();
+                bool needOpen = !IsVisible || _wbOpen;
+                if (needOpen)
+                {
+                    _pendingSelectPath = null;
+                    _pendingRenamePath = null;
+                    OpenDrawer(false);
+                }
+                // 清空搜索 / 类型筛选 / 标签筛选 / 画布筛选
+                if (_search != null && _search.Text.Length > 0) _search.Text = "";
+                if (_filter != FilterKind.All || _tagFilter != null)
+                {
+                    _filter = FilterKind.All;
+                    _tagFilter = null;
+                    UpdateFilterVisual();
+                }
+                _canvasFilter = "";
+                _canvasFilterScope = "";
+                if (_searchScope != "all") { _searchScope = "all"; UpdateSearchScopeVisual(); }
+                SetLocateHint(target, tFolder, autoRename);
+                _pendingSelectPath = target;
+                _pendingRenamePath = autoRename ? target : null;
+                if (_tab != 1) SetTab(1);
+                else
+                {
+                    _lastSig = null;
+                    Refresh();
+                }
+                Log.Write("auto open new items n=" + paths.Count + " target=" + Path.GetFileName(target)
+                    + " kind=" + (tFolder ? "folder" : "file") + " newfolder=" + (tNew ? "1" : "0")
+                    + " autoRename=" + (autoRename ? "1" : "0") + " tab=" + _tab + " idx=" + ti);
+                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(delegate { UpdateLocatePill(); }));
             }
-            _pendingSelectPath = target;
-            SetTab(1);
-            Log.Write("auto open new files n=" + paths.Count + " target=" + Path.GetFileName(target));
+            finally { _locatePreserve = false; }
         }
         catch (Exception ex) { Log.Swallow(ex); }
     }

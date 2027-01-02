@@ -303,6 +303,7 @@ interface IBoxSelectionHost
     void UpdateCountText();
     void SelAdd(string key);
     void SelRemove(string key);
+    void ClearLocateHint();
 }
 
 /// <summary>v161: 悬停放大（Dock 式缩放）控制器（L4）的宿主契约；卡片/列表字段与装配状态留在壳里，经此进出。</summary>
@@ -522,6 +523,7 @@ interface IDragHost
     void ShowToast(string msg, int ms, string sub);
     void RefreshGlow();
     void HoverDockCancelNow(bool log);
+    void NoteSelfDesktopDrop(string[] paths);
 }
 
 interface IShelfHost
@@ -693,6 +695,7 @@ interface IJobsHost
     void RefreshCutVisual();
     void RememberDest(string dest);
     void ShowToast(string msg, int ms = 3000, string sub = null);
+    void NoteSelfDesktopWrite(string path);
 }
 
 /// <summary>v170: 滚动位置记忆控制器的宿主契约（控制器在 L4，只经此接口访问装配壳）。</summary>
@@ -766,6 +769,8 @@ interface ITabDataHost
     int MoveItemsTo(List<FileItem> items, string destDir, string destLabel, bool deferRefresh);
     void CopyItemsTo(List<FileItem> items, string destDir, string destLabel);
     void OpenDrawer(bool activate);
+    bool LocatePreserve { get; }
+    void ClearLocateOnTab();
 }
 
 interface IClipboardHost
@@ -879,6 +884,8 @@ interface IWatchHost
     bool RefreshPending { get; set; }
     bool DrawerVisible { get; }
     void ShowNewDesktopFiles(List<string> paths);
+    void ShowNewDesktopItems(List<string> paths, List<bool> isFolder, List<bool> isNewFolder);
+    bool IsSelfDesktopWrite(string path);
     string RenamingKey { get; }
     FileItem RenameItem { get; }
     bool DragArmed { get; }
@@ -1300,6 +1307,7 @@ interface IWindowLifecycleHost
     void SetZoneGlowPage(int page);
     void StopLiveGlass();
     void GlassRevealAbort();
+    void ClearLocateHint();
 }
 
 /// <summary>v188-headertabsctl: HeaderTabsController 的宿主窄契约（顶栏/页签行控件槽位与 Build 期回调）。</summary>
@@ -1471,6 +1479,8 @@ interface IContentAreaHost
     void Host_PreviewMove(object sender, MouseEventArgs e);
     void Host_PreviewUp(object sender, MouseButtonEventArgs e);
     void Host_PreviewWheel(object sender, MouseWheelEventArgs e);
+    void OnLocateScrolled();
+    void UpdateLocatePill();
 }
 
 /// <summary>v194: 工作台 UI/布局构建（正文三列/窄屏/底栏/区画布）宿主契约。</summary>
@@ -1785,6 +1795,7 @@ interface ICardTailHost
     void PushUndo(string label, List<string> from, List<string> to, string kind);
     void ToggleSel(FileItem it);
     void ApplyOneCardVisual(string key);
+    bool RestyleLocateOnReset(string key, Border b);
 }
 
 interface ISurfaceInitHost
@@ -1842,6 +1853,10 @@ interface ICardVisualHost
     void PlayPendingRebuildFx();
     int WrapIndexOfKey(string key);
     void WrapScrollToKey(string key);
+    bool IsLocateKey(string key);
+    void StyleLocateCard(string key, Border b);
+    void LocateScrollTop();
+    void UpdateLocatePill();
 }
 
 /// <summary>v202-winctl: 构造期定时器/事件接线对壳的窄契约</summary>
@@ -1873,6 +1888,8 @@ interface IWindowWiringHost
     HashSet<string> Sel { get; }
     bool Multi { get; }
     Border RenameOverlay { get; }
+    Border RenameBox { get; }
+    TextBox RenamePrompt { get; }
     int GraceUntil { get; }
     void Refresh();
     void IdleTick();
@@ -1903,6 +1920,7 @@ interface IWindowWiringHost
     void StopDragAids();
     void InstallMouseHook();
     string ShortcutOf(string id);
+    void ClearLocateHint();
 }
 
 /// <summary>v203-cardbuildctl: 卡片构建（MakeCard）对壳的窄契约</summary>
@@ -2070,6 +2088,7 @@ interface ICardMouseHost
     void CommitInlineRename();
     void Refresh();
     void BeginDrag(Border b, FileItem it);
+    void ClearLocateHint();
 }
 
 interface IConvertHost
@@ -2283,6 +2302,7 @@ partial class DrawerWindow : IOnboardingHost, IOverlayHost, IMovePickerHost, IAc
     void IBoxSelectionHost.UpdateCountText() { UpdateCountText(); }
     void IBoxSelectionHost.SelAdd(string key) { SelAdd(key); }
     void IBoxSelectionHost.SelRemove(string key) { SelRemove(key); }
+    void IBoxSelectionHost.ClearLocateHint() { ClearLocateHint(); }
     // ===== v161: 悬停放大控制器 IHoverDockHost =====
     Settings IHoverDockHost.HoverSettings { get { return _app != null ? _app.S : null; } }
     bool IHoverDockHost.HoverBlocked(int view)
@@ -2533,6 +2553,7 @@ partial class DrawerWindow : IOnboardingHost, IOverlayHost, IMovePickerHost, IAc
     void IDragHost.ShowToast(string msg, int ms, string sub) { ShowToast(msg, ms, sub); }
     void IDragHost.RefreshGlow() { RefreshGlow(); }
     void IDragHost.HoverDockCancelNow(bool log) { HoverDockCancel(log); }
+    void IDragHost.NoteSelfDesktopDrop(string[] paths) { NoteSelfDesktopDrop(paths); }
     // ---- v167: IShelfHost ----
     Settings IShelfHost.ShelfSettings { get { return _app.S; } }
     string IShelfHost.ShelfDir { get { return _shelfDir; } set { _shelfDir = value; } }
@@ -2693,6 +2714,7 @@ partial class DrawerWindow : IOnboardingHost, IOverlayHost, IMovePickerHost, IAc
     void IJobsHost.RefreshCutVisual() { RefreshCutVisual(); }
     void IJobsHost.RememberDest(string dest) { RememberDest(dest); }
     void IJobsHost.ShowToast(string msg, int ms = 3000, string sub = null) { ShowToast(msg, ms, sub); }
+    void IJobsHost.NoteSelfDesktopWrite(string path) { NoteSelfDesktopWrite(path); }
     int IScrollHost.ScrollTab { get { return _tab; } }
     string IScrollHost.ShelfViewKey() { return ShelfViewKey(); }
     Settings IScrollHost.ScrollSettings { get { return _app != null ? _app.S : null; } }
@@ -2762,6 +2784,8 @@ partial class DrawerWindow : IOnboardingHost, IOverlayHost, IMovePickerHost, IAc
     int ITabDataHost.MoveItemsTo(List<FileItem> items, string destDir, string destLabel, bool deferRefresh) { return MoveItemsTo(items, destDir, destLabel, deferRefresh); }
     void ITabDataHost.CopyItemsTo(List<FileItem> items, string destDir, string destLabel) { CopyItemsTo(items, destDir, destLabel); }
     void ITabDataHost.OpenDrawer(bool activate) { OpenDrawer(activate); }
+    bool ITabDataHost.LocatePreserve { get { return LocatePreserve; } }
+    void ITabDataHost.ClearLocateOnTab() { ClearLocateHint("tab"); }
 
 
     // v172-clipctl: IClipboardHost
@@ -2865,6 +2889,8 @@ partial class DrawerWindow : IOnboardingHost, IOverlayHost, IMovePickerHost, IAc
     bool IWatchHost.RefreshPending { get { return _refreshPending; } set { _refreshPending = value; } }
     bool IWatchHost.DrawerVisible { get { return IsVisible; } }
     void IWatchHost.ShowNewDesktopFiles(List<string> paths) { OpenDesktopNewFiles(paths); }
+    void IWatchHost.ShowNewDesktopItems(List<string> paths, List<bool> isFolder, List<bool> isNewFolder) { OpenDesktopNewItems(paths, isFolder, isNewFolder); }
+    bool IWatchHost.IsSelfDesktopWrite(string path) { return IsSelfDesktopWrite(path); }
     string IWatchHost.RenamingKey { get { return _renamingKey; } }
     FileItem IWatchHost.RenameItem { get { return _renameItem; } }
     bool IWatchHost.DragArmed { get { return _dragArmed; } }
@@ -3421,6 +3447,8 @@ partial class DrawerWindow : IOnboardingHost, IOverlayHost, IMovePickerHost, IAc
     void IContentAreaHost.Host_PreviewMove(object sender, MouseEventArgs e) { Host_PreviewMove(sender, e); }
     void IContentAreaHost.Host_PreviewUp(object sender, MouseButtonEventArgs e) { Host_PreviewUp(sender, e); }
     void IContentAreaHost.Host_PreviewWheel(object sender, MouseWheelEventArgs e) { Host_PreviewWheel(sender, e); }
+    void IContentAreaHost.OnLocateScrolled() { OnLocateScrolled(); }
+    void IContentAreaHost.UpdateLocatePill() { UpdateLocatePill(); }
 
     Grid IWorkbenchLayoutHost.WbRoot { get { return _wbRoot; } }
     double IWorkbenchLayoutHost.WbW { get { return _wbW; } }
@@ -3709,6 +3737,7 @@ void IOpenDrawerHost.QaDropHint(string label) { DropHint(label); Log.Write("qa d
     void ICardTailHost.PushUndo(string label, List<string> from, List<string> to, string kind) { PushUndo(label, from, to, kind); }
     void ICardTailHost.ToggleSel(FileItem it) { ToggleSel(it); }
     void ICardTailHost.ApplyOneCardVisual(string key) { ApplyOneCardVisual(key); }
+    bool ICardTailHost.RestyleLocateOnReset(string key, Border b) { return RestyleLocateOnReset(key, b); }
     IDrawerHost ISurfaceInitHost.App { get { return _app; } }
     Window ISurfaceInitHost.ShellWindow { get { return this; } }
     Border ISurfaceInitHost.RootBorder { get { return _root; } set { _root = value; } }
@@ -3777,6 +3806,10 @@ void IOpenDrawerHost.QaDropHint(string label) { DropHint(label); Log.Write("qa d
     void ICardVisualHost.PlayPendingRebuildFx() { PlayRebuildFx(_rebuildFx); }
     int ICardVisualHost.WrapIndexOfKey(string key) { return _wrap == null ? -1 : _wrap.IndexOfKey(key); }
     void ICardVisualHost.WrapScrollToKey(string key) { if (_wrap != null) _wrap.ScrollToKey(key); }
+    bool ICardVisualHost.IsLocateKey(string key) { return IsLocateKey(key); }
+    void ICardVisualHost.StyleLocateCard(string key, Border b) { StyleLocateCard(key, b); }
+    void ICardVisualHost.LocateScrollTop() { LocateScrollTop(); }
+    void ICardVisualHost.UpdateLocatePill() { UpdateLocatePill(); }
     Window IWindowWiringHost.ShellWindow { get { return this; } }
     DispatcherTimer IWindowWiringHost.RefreshTimer { get { return _refreshTimer; } set { _refreshTimer = value; } }
     DispatcherTimer IWindowWiringHost.IdleTimer { get { return _idleTimer; } set { _idleTimer = value; } }
@@ -3803,6 +3836,8 @@ void IOpenDrawerHost.QaDropHint(string label) { DropHint(label); Log.Write("qa d
     HashSet<string> IWindowWiringHost.Sel { get { return _sel; } }
     bool IWindowWiringHost.Multi { get { return _multi; } }
     Border IWindowWiringHost.RenameOverlay { get { return _renameOverlay; } }
+    Border IWindowWiringHost.RenameBox { get { return _renameBox; } }
+    TextBox IWindowWiringHost.RenamePrompt { get { return _renamePrompt; } }
     int IWindowWiringHost.GraceUntil { get { return _graceUntil; } }
     void IWindowWiringHost.Refresh() { Refresh(); }
     void IWindowWiringHost.IdleTick() { IdleTick(); }
@@ -3819,6 +3854,7 @@ void IOpenDrawerHost.QaDropHint(string label) { DropHint(label); Log.Write("qa d
     void IWindowWiringHost.ClipboardSelection(bool cut) { ClipboardSelection(cut); }
     void IWindowWiringHost.PasteClipboard() { PasteClipboard(); }
     string IWindowWiringHost.ShortcutOf(string id) { return _app != null && _app.S != null ? _app.S.GetShortcut(id) : KeyMap.DefaultOf(id); }
+    void IWindowWiringHost.ClearLocateHint() { ClearLocateHint(); }
     void IWindowWiringHost.RenameSelectedInline() { RenameSelectedInline(); }
     void IWindowWiringHost.NavOpen() { NavOpen(); }
     void IWindowWiringHost.NavDelete() { NavDelete(); }
@@ -4001,6 +4037,7 @@ void IOpenDrawerHost.QaDropHint(string label) { DropHint(label); Log.Write("qa d
     void ICardMouseHost.CommitInlineRename() { CommitInlineRename(); }
     void ICardMouseHost.Refresh() { Refresh(); }
     void ICardMouseHost.BeginDrag(Border b, FileItem it) { BeginDrag(b, it); }
+    void ICardMouseHost.ClearLocateHint() { ClearLocateHint(); }
 
     System.Windows.Threading.Dispatcher IConvertHost.Dispatcher { get { return Dispatcher; } }
     string IConvertHost.ProgFinal { get { return _progFinal; } set { _progFinal = value; } }
@@ -4051,4 +4088,5 @@ void IOpenDrawerHost.QaDropHint(string label) { DropHint(label); Log.Write("qa d
     void IWorkbenchWindowHost.GlassRevealStable() { GlassRevealCtl.Stable(); }
     void IWorkbenchWindowHost.GlassRevealAbort() { GlassRevealCtl.Abort(); }
     void IWindowLifecycleHost.GlassRevealAbort() { GlassRevealCtl.Abort(); }
+    void IWindowLifecycleHost.ClearLocateHint() { ClearLocateHint(); }
 }

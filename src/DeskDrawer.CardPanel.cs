@@ -501,6 +501,33 @@ sealed class CardPanel : Panel
         return true;
     }
 
+    /// <summary>v1.2.2: 首排对齐目标偏移——行顶贴视口顶，末尾夹到最大可滚动位置。</summary>
+    public static double ScrollTopTarget(double rowTop, double maxScroll)
+    {
+        double target = rowTop;
+        double max = maxScroll > 0 ? maxScroll : 0;
+        if (target > max) target = max;
+        if (target < 0) target = 0;
+        return target;
+    }
+
+    /// <summary>v1.2.2: 把某一项所在整行/行贴到可视区第一排（末尾滚到最大可滚动位置，不改布局）</summary>
+    public bool ScrollToKeyTop(string key)
+    {
+        int idx = IndexOfKey(key);
+        if (idx < 0) return false;
+        ScrollViewer sv = Owner();
+        if (sv == null) return false;
+        EnsureLayout();
+        if (_rows.Count == 0 || idx >= _itemRow.Length) return false;
+        Row rr = _rows[_itemRow[idx]];
+        double vh = sv.ViewportHeight > 1 ? sv.ViewportHeight : 600;
+        double max = Math.Max(0.0, _totalHeight - vh);
+        double target = ScrollTopTarget(rr.Top, max);
+        sv.ScrollToVerticalOffset(target);
+        return true;
+    }
+
     /// <summary>v231: 按分组标签找组头行的顶部偏移（找不到返回 -1）</summary>
     public double GroupTop(string label)
     {

@@ -83,6 +83,8 @@ sealed class CardTailController
         b.MouseLeave += delegate
         {
             // v116-hover-clean: 悬停/移出后非选中卡恒为 Transparent（选中态由 ApplyOneCardVisual 管）
+            // v1.2.2: 定位强调不被 MouseLeave 冲掉
+            if (_h.RestyleLocateOnReset(it.Key, b)) return;
             if (!_h.IsSelected(it))
             {
                 b.Background = Brushes.Transparent;
@@ -117,12 +119,12 @@ sealed class CardTailController
             };
             b.DragLeave += delegate
             {
-                b.BorderBrush = Brushes.Transparent;
+                if (!_h.RestyleLocateOnReset(it.Key, b)) b.BorderBrush = Brushes.Transparent;
                 _h.DropHintLast = null;
             };
             b.Drop += delegate(object s, System.Windows.DragEventArgs e)
             {
-                b.BorderBrush = Brushes.Transparent;
+                if (!_h.RestyleLocateOnReset(it.Key, b)) b.BorderBrush = Brushes.Transparent;
                 _h.DropHintLast = null;
                 if (_h.SelfDrag && _h.DragGroup.Count > 0)
                 {
@@ -200,13 +202,13 @@ sealed class CardTailController
             };
             b.DragLeave += delegate
             {
-                b.BorderBrush = Brushes.Transparent;
+                if (!_h.RestyleLocateOnReset(it.Key, b)) b.BorderBrush = Brushes.Transparent;
                 _h.DropHintLast = null;
                 _h.OverBin = false;
             };
             b.Drop += delegate(object s, System.Windows.DragEventArgs e)
             {
-                b.BorderBrush = Brushes.Transparent;
+                if (!_h.RestyleLocateOnReset(it.Key, b)) b.BorderBrush = Brushes.Transparent;
                 _h.DropHintLast = null;
                 _h.OverBin = false;
                 bool internalDrag = _h.SelfDrag && _h.DragGroup.Count > 0;

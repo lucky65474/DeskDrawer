@@ -23,6 +23,28 @@ sealed class WindowWiringController
     _h.BinTimer.Tick += delegate { _h.BinTick(); };
     _h.BinTimer.Start();
     _h.ShellWindow.MouseEnter += delegate { _h.Hovered = true; _h.KbActivity = false; };
+    // v1.2.2: 任意点击（除改名输入框内部）清除定位强调
+    _h.ShellWindow.PreviewMouseDown += delegate(object s, MouseButtonEventArgs e)
+    {
+        object src = e.OriginalSource;
+        if (_h.RenamingKey != null)
+        {
+            Border rb = _h.RenameBox;
+            if (rb != null && rb.IsVisible && (ReferenceEquals(rb, src) || rb.IsAncestorOf(src as DependencyObject))) return;
+            Border ro = _h.RenameOverlay;
+            if (ro != null && ro.IsVisible && (ReferenceEquals(ro, src) || ro.IsAncestorOf(src as DependencyObject))) return;
+            TextBox rp = _h.RenamePrompt;
+            if (rp != null && (ReferenceEquals(rp, src) || rp.IsAncestorOf(src as DependencyObject))) return;
+        }
+        if (_h.InlineEdits != null)
+        {
+            foreach (TextBox tb in _h.InlineEdits.Values)
+            {
+                if (tb != null && (ReferenceEquals(tb, src) || tb.IsAncestorOf(src as DependencyObject))) return;
+            }
+        }
+        _h.ClearLocateHint();
+    };
     _h.SetupWatchers();
     _h.ShellWindow.Deactivated += delegate
     {
@@ -70,6 +92,7 @@ sealed class WindowWiringController
     // v75: 打字即搜——焦点不在搜索框时，直接敲字进搜索
     _h.ShellWindow.PreviewTextInput += delegate(object s, TextCompositionEventArgs e)
     {
+        if (_h.RenamingKey == null) _h.ClearLocateHint();
         _h.KbActivity = true;
         _h.AutoTouchAt = Environment.TickCount;
         _h.Composing = false;
@@ -90,6 +113,9 @@ sealed class WindowWiringController
     {
         _h.AutoTouchAt = Environment.TickCount;   // v126: 键盘交互重置空闲计时
         _h.KbActivity = true;
+        // v1.2.2: 键盘操作清除定位强调；自动重命名编辑期间打字保留，Enter/Esc 提交/取消时清除
+        if (_h.RenamingKey != null) { if (e.Key == Key.Enter || e.Key == Key.Escape) _h.ClearLocateHint(); }
+        else if (_h.Overlay == null) _h.ClearLocateHint();
         if (_h.Composing) return;                  // v129: 组字中的回车/空格/Esc 交给输入法，不触发搜索/快捷键
         if (_h.WbOpen) { if (_h.Overlay != null || _h.RenamingKey != null || _h.RenameItem != null) return; if (_h.WbHandleKey(e)) e.Handled = true; return; }   // v132: 工作台快捷键隔离
         Func<string, string> shortcut = _h.ShortcutOf;

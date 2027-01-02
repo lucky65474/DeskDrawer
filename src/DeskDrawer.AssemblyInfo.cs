@@ -1,15 +1,15 @@
 #if DESKDRAWER_PUBLIC
 [assembly: System.Reflection.AssemblyTitle("DeskDrawer")]
 [assembly: System.Reflection.AssemblyProduct("DeskDrawer")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.2.1")]
-[assembly: System.Reflection.AssemblyVersion("1.2.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.2.1.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.2.2")]
+[assembly: System.Reflection.AssemblyVersion("1.2.2.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.2.2.0")]
 #else
 [assembly: System.Reflection.AssemblyTitle("DeskDrawer Personal")]
 [assembly: System.Reflection.AssemblyProduct("DeskDrawer Personal")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.2.1")]
-[assembly: System.Reflection.AssemblyVersion("1.2.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.2.1.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.2.2")]
+[assembly: System.Reflection.AssemblyVersion("1.2.2.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.2.2.0")]
 #endif
 [assembly: System.Reflection.AssemblyCompany("DeskDrawer Project")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright (C) 2026 DeskDrawer Project")]

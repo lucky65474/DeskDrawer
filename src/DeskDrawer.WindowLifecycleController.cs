@@ -11,7 +11,7 @@ sealed class WindowLifecycleController
     IWindowLifecycleHost _h;
     internal WindowLifecycleController(IWindowLifecycleHost h) { _h = h; }
 
-internal void AddOverlay(UIElement e) { _h.OverlayCloseGen++; _h.HoverDockCancel(true); _h.Overlay = e; Panel.SetZIndex(e, 320); _h.Grid.Children.Add(e); }
+internal void AddOverlay(UIElement e) { _h.ClearLocateHint(); _h.OverlayCloseGen++; _h.HoverDockCancel(true); _h.Overlay = e; Panel.SetZIndex(e, 320); _h.Grid.Children.Add(e); }
 internal void RemoveOverlay(UIElement e) { _h.Grid.Children.Remove(e); if (_h.Overlay == e) _h.Overlay = null; }
 
 // 拖拽中的全局滚轮：OLE 的 DragOver 不转滚轮消息，用低级鼠标钩子接一次（仅拖拽期间生效）
@@ -43,6 +43,7 @@ internal void InstallMouseHook()
 /// <summary>关抽屉 / 拖出成功后复位到默认状态（v20）</summary>
     internal void ResetPanelState()
     {
+        _h.ClearLocateHint();   // v1.2.2: 关抽屉/自动收起/复位清除定位
         _h.HoverDockCancel(true);   // v114-hover-dock: 关抽屉/复原时清悬停位移
         _h.CloseActivityCenter();
         _h.CloseSmartSetCenter();

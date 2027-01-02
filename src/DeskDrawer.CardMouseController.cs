@@ -12,9 +12,10 @@ sealed class CardMouseController
     int _lastClickTick;
     internal CardMouseController(ICardMouseHost h) { _h = h; }
 
-internal void OnCardMouseDown(Border b, FileItem it, MouseButtonEventArgs e)
+    internal void OnCardMouseDown(Border b, FileItem it, MouseButtonEventArgs e)
     {
         if (_h.BoxArmed) return;   // 框选已经接手
+        _h.ClearLocateHint();   // v1.2.2: 点击任意卡片（含目标/他项/开始打开/改名）清除定位强调
         if (_h.RenamingKey != null)
         {
             TextBox editing;

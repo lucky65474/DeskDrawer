@@ -76,6 +76,10 @@ sealed class DrawerOpenController
         _h.ShellWindow.Topmost = true;
         if (!_h.ShellWindow.IsVisible)
         {
+            // v1.2.2: 非激活打开（自动定位/pinOpen）不抢键盘焦点——否则 WPF 会把默认焦点落到搜索框，
+            // 既违反「打开抽屉不抢焦点」，也会让 AutoFocusBlocked 误判后续桌面新增事件。
+            _h.ShellWindow.ShowActivated = activate;
+            Log.Write("show activated=" + activate);
             // v105 batch 1: no screenshot fake-glass; the root uses the active theme gradient.
             if (_h.GlassMode == 0) UiTheme.ApplyBackground(_h.Root);
             _h.ShellWindow.Opacity = 1;

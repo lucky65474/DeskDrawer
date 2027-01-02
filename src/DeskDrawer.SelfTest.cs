@@ -220,6 +220,7 @@ static partial class SelfTest
         Group("v281-shelfmigrate", delegate { V281ShelfMigrationTests(tmp); });
         Group("v293-shelfplan", delegate { V293ShelfPlanTests(tmp); });
         Group("v302-nestedmigrate", delegate { V302NestedMigrateTests(tmp); });
+        Group("v304-locate", delegate { V304LocateTests(tmp); });
         Group("v1.1-onboarding", V100OnboardingTests);
         Group("v283-stability", V283StabilityTests);
         Group("v284-handle-spring", V284HandleSpringTests);
@@ -2312,7 +2313,7 @@ static partial class SelfTest
     // ================= v283: 开关/工作台反复切换稳定性 =================
     static void V283StabilityTests()
     {
-        Chk("v283 buildtag", Core.BuildTag.StartsWith("v283") || Core.BuildTag.StartsWith("v284") || Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.3") || Core.BuildTag.StartsWith("v1.1.4") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1"));
+        Chk("v283 buildtag", Core.BuildTag.StartsWith("v283") || Core.BuildTag.StartsWith("v284") || Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.3") || Core.BuildTag.StartsWith("v1.1.4") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1") || Core.BuildTag.StartsWith("v1.2.2"));
         Chk("v283 layout transition api", typeof(DrawerWindow).GetMethod("IsLayoutTransitioning",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance) != null);
         Chk("v283 wb tween contract", typeof(IWorkbenchWindowHost).GetProperty("WbTweening") != null
@@ -2328,7 +2329,7 @@ static partial class SelfTest
     // ================= v284: 拉手回退 1.1.2 前 + 加宽弹性展开 =================
     static void V284HandleSpringTests()
     {
-        Chk("v284 buildtag", Core.BuildTag.StartsWith("v284") || Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.4") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1"));
+        Chk("v284 buildtag", Core.BuildTag.StartsWith("v284") || Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.4") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1") || Core.BuildTag.StartsWith("v1.2.2"));
         Chk("v284 handle idle size", Math.Abs(HandleWindow.ThinW - 5.0) < 0.001 && Math.Abs(HandleWindow.ThinH - 56.0) < 0.001);
         Chk("v284 handle open size", Math.Abs(HandleWindow.OpenW - 14.0) < 0.001 && Math.Abs(HandleWindow.OpenH - 104.0) < 0.001);
         Chk("v284 handle spring endpoints", HandleWindow.SpringPosition(0.0) == 0.0 && HandleWindow.SpringPosition(1.0) == 1.0);
@@ -2350,7 +2351,7 @@ static partial class SelfTest
     // ================= v285: 工作台切换滚动条不提前闪现 =================
     static void V285WbScrollTests()
     {
-        Chk("v285 buildtag", Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1"));
+        Chk("v285 buildtag", Core.BuildTag.StartsWith("v285") || Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.5") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1") || Core.BuildTag.StartsWith("v1.2.2"));
         Chk("v285 workbench scrollbars hidden", WorkbenchLayoutController.WbVerticalBarVisibility == System.Windows.Controls.ScrollBarVisibility.Hidden);
         int t1 = ScrollFx.BeginTransition("test1");
         Chk("v285 suppress on", ScrollFx.TransitionSuppressed);
@@ -2394,7 +2395,7 @@ static partial class SelfTest
     // ================= v288/v289: 悬停原地纵向跳起 + 去挤压 + 工作台就近预览 =================
     static void V288HoverBounceTests()
     {
-        Chk("v293 buildtag", Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1") || Core.BuildTag.StartsWith("v1.2"));
+        Chk("v293 buildtag", Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1") || Core.BuildTag.StartsWith("v1.2.2") || Core.BuildTag.StartsWith("v1.2"));
         Chk("v292 dwell 120ms quiet 60ms", HoverDockController.DwellMs == 120 && HoverDockController.SettleQuietMs == 60);
         Chk("v292 dwell gate fast sweep skip", !HoverDockController.DwellReady(80, 80) && !HoverDockController.DwellReady(119, 80)
             && !HoverDockController.DwellReady(150, 20) && HoverDockController.DwellReady(120, 60) && HoverDockController.DwellReady(200, 61));
@@ -2468,7 +2469,7 @@ static partial class SelfTest
 
     static void V286BounceHoverTests()
     {
-        Chk("v286 buildtag", Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1"));
+        Chk("v286 buildtag", Core.BuildTag.StartsWith("v286") || Core.BuildTag.StartsWith("v1.1.6") || Core.BuildTag.StartsWith("v287") || Core.BuildTag.StartsWith("v288") || Core.BuildTag.StartsWith("v1.1.7") || Core.BuildTag.StartsWith("v1.1.8") || Core.BuildTag.StartsWith("v289") || Core.BuildTag.StartsWith("v290") || Core.BuildTag.StartsWith("v291") || Core.BuildTag.StartsWith("v1.1.9") || Core.BuildTag.StartsWith("v1.1.10") || Core.BuildTag.StartsWith("v1.1.11") || Core.BuildTag.StartsWith("v293") || Core.BuildTag.StartsWith("v1.2.0") || Core.BuildTag.StartsWith("v1.2.1") || Core.BuildTag.StartsWith("v1.2.2"));
         Chk("v286 edge at top", ScrollFx.AtEdge(0.0, 600.0, 120));
         Chk("v286 edge at bottom", ScrollFx.AtEdge(600.0, 600.0, -120));
         Chk("v286 not at edge", !ScrollFx.AtEdge(300.0, 600.0, -120) && !ScrollFx.AtEdge(300.0, 600.0, 120));
@@ -2539,6 +2540,91 @@ static partial class SelfTest
             && !WatchController.IsTransientDesktopPath(@"C:\x\party.txt"));
         Settings st = new Settings();
         Chk("autoopen setting default on", st.AutoOpenNewFile);
+    }
+
+
+    static void V304LocateTests(string tmp)
+    {
+        Chk("locate newfolder names zh/en", WatchController.IsLikelyNewFolderName("新建文件夹")
+            && WatchController.IsLikelyNewFolderName("New folder")
+            && WatchController.IsLikelyNewFolderName("新建文件夹 (2)")
+            && WatchController.IsLikelyNewFolderName("New folder (3)")
+            && WatchController.IsLikelyNewFolderName("新建文件夹(4)"));
+        Chk("locate newfolder names rejects other", !WatchController.IsLikelyNewFolderName("新建文件夹备份")
+            && !WatchController.IsLikelyNewFolderName("New folder old")
+            && !WatchController.IsLikelyNewFolderName("归档")
+            && !WatchController.IsLikelyNewFolderName(""));
+        Chk("locate app items skipped", WatchController.IsAppItemPath(@"C:\x\a.lnk")
+            && WatchController.IsAppItemPath(@"C:\x\a.url")
+            && WatchController.IsAppItemPath(@"C:\x\a.exe")
+            && WatchController.IsAppItemPath(@"C:\x\a.bat")
+            && WatchController.IsAppItemPath(@"C:\x\a.cmd")
+            && !WatchController.IsAppItemPath(@"C:\x\a.txt")
+            && !WatchController.IsAppItemPath(@"C:\x\a.docx"));
+        Chk("locate download temp skipped", WatchController.IsTransientDesktopPath(@"C:\x\a.crdownload")
+            && WatchController.IsTransientDesktopPath(@"C:\x\a.part")
+            && WatchController.IsTransientDesktopPath(@"C:\x\a.tmp")
+            && WatchController.IsTransientDesktopPath(@"C:\x\~$doc.docx")
+            && !WatchController.IsTransientDesktopPath(@"C:\x\a.txt"));
+
+        string root = Path.Combine(tmp, "v304loc");
+        Directory.CreateDirectory(root);
+        string nf = Path.Combine(root, "新建文件夹");
+        Directory.CreateDirectory(nf);
+        Chk("locate newfolder recognized fresh empty", WatchController.IsLikelyNewFolder(nf));
+        Directory.CreateDirectory(Path.Combine(nf, "child"));
+        Chk("locate newfolder nonempty rejected", !WatchController.IsLikelyNewFolder(nf));
+        string nf2 = Path.Combine(root, "新建文件夹 (2)");
+        Directory.CreateDirectory(nf2);
+        Directory.SetCreationTimeUtc(nf2, DateTime.UtcNow.AddSeconds(-120));
+        Chk("locate newfolder stale rejected", !WatchController.IsLikelyNewFolder(nf2));
+        string other = Path.Combine(root, "归档");
+        Directory.CreateDirectory(other);
+        Chk("locate moved folder named other not new", !WatchController.IsLikelyNewFolder(other));
+
+        Chk("locate conflict copy names", DrawerWindow.LooksLikeConflictCopyName("a (2).txt", "a.txt")
+            && DrawerWindow.LooksLikeConflictCopyName("docs (3)", "docs")
+            && DrawerWindow.LooksLikeConflictCopyName("a.txt", "a.txt")
+            && !DrawerWindow.LooksLikeConflictCopyName("a (1).txt", "a.txt")
+            && !DrawerWindow.LooksLikeConflictCopyName("b.txt", "a.txt"));
+        Chk("locate label texts", DrawerWindow.LocateLabelText(false) == "已定位 · 新文件"
+            && DrawerWindow.LocateLabelText(true) == "已定位 · 新文件夹");
+        Chk("locate scroll top align", CardPanel.ScrollTopTarget(200, 1000) == 200
+            && CardPanel.ScrollTopTarget(1200, 1000) == 1000
+            && CardPanel.ScrollTopTarget(-5, 100) == 0
+            && CardPanel.ScrollTopTarget(50, 0) == 0);
+        int now = Environment.TickCount;
+        Chk("locate scroll program window", DrawerWindow.LocateScrollIsProgram(unchecked(now + 500), now)
+            && !DrawerWindow.LocateScrollIsProgram(now, now)
+            && !DrawerWindow.LocateScrollIsProgram(unchecked(now - 10), now));
+        Chk("locate scroll user move clear", DrawerWindow.LocateScrollMovedFar(120.0, 100.0)
+            && !DrawerWindow.LocateScrollMovedFar(101.0, 100.0)
+            && !DrawerWindow.LocateScrollMovedFar(120.0, -1.0));
+        Chk("locate auto rename only new folder", DrawerWindow.LocateAutoRenameFor(true, true)
+            && !DrawerWindow.LocateAutoRenameFor(true, false)
+            && !DrawerWindow.LocateAutoRenameFor(false, true)
+            && !DrawerWindow.LocateAutoRenameFor(false, false));
+        Settings lset = new Settings();
+        lset.AutoOpenNewFile = false;
+        Chk("locate setting off disables chain", !DrawerWindow.LocateShouldOpen(lset) && !DrawerWindow.LocateShouldOpen(null));
+        lset.AutoOpenNewFile = true;
+        Chk("locate setting on enables chain", DrawerWindow.LocateShouldOpen(lset));
+        WatchController.PendingNewFile pa = new WatchController.PendingNewFile { Path = @"C:\d\b.txt", Sequence = 3 };
+        WatchController.PendingNewFile pb = new WatchController.PendingNewFile { Path = @"C:\d\a.txt", Sequence = 1 };
+        WatchController.PendingNewFile pc = new WatchController.PendingNewFile { Path = @"C:\d\c.txt", Sequence = 2 };
+        List<WatchController.PendingNewFile> pl = new List<WatchController.PendingNewFile>();
+        pl.Add(pa); pl.Add(pb); pl.Add(pc);
+        pl.Sort(WatchController.ComparePending);
+        Chk("locate multi first by sequence", pl[0].Sequence == 1 && pl[0].Path.EndsWith("a.txt") && pl[2].Sequence == 3);
+        WatchController.PendingNewFile tie1 = new WatchController.PendingNewFile { Path = @"C:\d\x.txt", Sequence = 7 };
+        WatchController.PendingNewFile tie2 = new WatchController.PendingNewFile { Path = @"C:\d\w.txt", Sequence = 7 };
+        List<WatchController.PendingNewFile> pt = new List<WatchController.PendingNewFile>();
+        pt.Add(tie1); pt.Add(tie2);
+        pt.Sort(WatchController.ComparePending);
+        Chk("locate multi tie path order", pt[0].Path.EndsWith("w.txt"));
+        Chk("locate clear on user scroll only", !DrawerWindow.LocateShouldClearOnScroll(unchecked(now + 500), now, 500.0, 0.0)
+            && DrawerWindow.LocateShouldClearOnScroll(now, now, 500.0, 0.0)
+            && !DrawerWindow.LocateShouldClearOnScroll(now, now, 1.0, 0.0));
     }
 
     static void V280GlassRevealTests()

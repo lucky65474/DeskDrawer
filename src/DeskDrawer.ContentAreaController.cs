@@ -170,6 +170,7 @@ sealed class ContentAreaController
         host.PreviewMouseWheel += _h.Host_PreviewWheel;
         _h.Scroll.ScrollChanged += delegate
         {
+            _h.OnLocateScrolled();
             _h.UpdateOverlayScroll();
             if (_h.Boxing) _h.SyncBoxFromMouse();
             if (ScrollStateController.ShouldDeferScrollSave(_h.ScrollRestorePending, _h.ScrollSaveBlockUntil, Environment.TickCount)) return;
@@ -181,10 +182,10 @@ sealed class ContentAreaController
                 _h.SaveScrollNow();
             }
         };
-        _h.Scroll.SizeChanged += delegate { _h.UpdateOverlayScroll(); };
-        host.SizeChanged += delegate { _h.UpdateOverlayScroll(); };
-        wrap.SizeChanged += delegate { _h.UpdateOverlayScroll(); };
-        host.Loaded += delegate { _h.UpdateOverlayScroll(); };
+        _h.Scroll.SizeChanged += delegate { _h.UpdateOverlayScroll(); _h.UpdateLocatePill(); };
+        host.SizeChanged += delegate { _h.UpdateOverlayScroll(); _h.UpdateLocatePill(); };
+        wrap.SizeChanged += delegate { _h.UpdateOverlayScroll(); _h.UpdateLocatePill(); };
+        host.Loaded += delegate { _h.UpdateOverlayScroll(); _h.UpdateLocatePill(); };
 
         Grid.SetRow(host, 4);
         grid.Children.Add(host);

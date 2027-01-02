@@ -31,6 +31,7 @@ sealed class CardVisualController
                 _h.ApplySelectionVisual();
                 _h.UpdateCountText();
                 FocusKey(pk);
+                _h.UpdateLocatePill();
                 Log.Write("pending select applied " + Path.GetFileName(pk));
             }
         }
@@ -47,6 +48,7 @@ sealed class CardVisualController
                 else _h.BeginInlineFocus(rk);
             }));
         }
+        _h.UpdateLocatePill();
         _h.PlayPendingRebuildFx();
     }
 
@@ -56,6 +58,8 @@ sealed class CardVisualController
         if (string.IsNullOrEmpty(key) || !_h.CardWrapReady) return;
         int idx = _h.WrapIndexOfKey(key);
         if (idx < 0) return;
+        // v1.2.2: 定位目标滚到可视区第一排/最上行（末尾滚到最大可滚动位置），不居中
+        if (_h.IsLocateKey(key)) { _h.LocateScrollTop(); return; }
         _h.WrapScrollToKey(key);   // v104: 分组行表下也按真实行位置居中
         string captured = key;
         _h.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(delegate
@@ -163,5 +167,7 @@ sealed class CardVisualController
         }
         b.Opacity = 1.0;   // v103: 清晰优先，不再用半透明/投影表现选中与剪切态
         if (b.Effect != null) b.Effect = null;
+        // v1.2.2: 定位强调（按 key 重放，虚拟化回收/选中/悬停刷新都不丢）
+        _h.StyleLocateCard(key, b);
     }
 }

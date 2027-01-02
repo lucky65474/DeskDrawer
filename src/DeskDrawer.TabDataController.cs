@@ -58,6 +58,8 @@ sealed class TabDataController
 
     internal void SetTab(int index)
         {
+            // v1.2.2: 用户切页清除定位强调（自动定位过程中的程序切页用 LocatePreserve 放行）
+            if (index != _h.Tab && !_h.LocatePreserve) _h.ClearLocateOnTab();
             // v84g: 切页前先保住当前页位置（SaveScrollNow 依赖旧的 _tab）
             if (index != _h.Tab && _h.Scroll != null) _h.SaveScrollNow();
             _h.Tab = index;

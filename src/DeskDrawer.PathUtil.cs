@@ -29,6 +29,18 @@ static class PathUtil
             || ext.Equals(".cmd", StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>v1.2.2: 基于路径的应用项判定（.lnk/.url/.exe/.bat/.cmd），供桌面新增监听过滤。</summary>
+    internal static bool IsAppItemPath(string path)
+    {
+        if (string.IsNullOrEmpty(path)) return false;
+        string ext = System.IO.Path.GetExtension(path);
+        return ext.Equals(".lnk", StringComparison.OrdinalIgnoreCase)
+            || ext.Equals(".url", StringComparison.OrdinalIgnoreCase)
+            || ext.Equals(".exe", StringComparison.OrdinalIgnoreCase)
+            || ext.Equals(".bat", StringComparison.OrdinalIgnoreCase)
+            || ext.Equals(".cmd", StringComparison.OrdinalIgnoreCase);
+    }
+
     public static string ItemScope(FileItem it)
     {
         if (it == null) return null;

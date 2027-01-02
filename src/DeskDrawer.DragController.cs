@@ -60,6 +60,7 @@ internal void DragSelection()
             Log.Write("pick drag n=" + n + " out=" + outPaths.Count + " shelf=" + shelfPaths.Count);
             DragDropEffects res = DragDrop.DoDragDrop(_h.PickWindow, data, eff);
             dropped = res != DragDropEffects.None;
+            if (dropped && outPaths.Count > 0) _h.NoteSelfDesktopDrop(outPaths.ToArray());
         }
         catch (Exception ex) { Log.Write("pick drag ex " + ex.Message); }
         finally
@@ -190,6 +191,7 @@ internal void BeginDrag(Border b, FileItem it)
             Log.Write("dragout n=" + n + " out=" + outPaths.Count + " shelf=" + shelfPaths.Count);
             DragDropEffects res = DragDrop.DoDragDrop(src, data, eff);
             _h.DragDropped = res != DragDropEffects.None;
+            if (_h.DragDropped && !_h.DragInternalDropped && outPaths.Count > 0) _h.NoteSelfDesktopDrop(outPaths.ToArray());
             if (_h.DragDropped && !_h.DragInternalDropped)
             {
                 _h.ShowToast((res == DragDropEffects.Copy ? "已复制到 " : "已移到 ") + (string.IsNullOrEmpty(_h.DragOutTarget) ? "目标位置" : _h.DragOutTarget), 5200, n + " 项，已交给外面");

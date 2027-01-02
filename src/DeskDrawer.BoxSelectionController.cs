@@ -48,6 +48,7 @@ sealed class BoxSelectionController
     {
         if (e.ChangedButton != MouseButton.Left) return;
         if (_h.OverlayOpen) return;   // 覆盖层打开时，点击交给覆盖层
+        _h.ClearLocateHint();   // v1.2.2: 点击别处/空白清除定位强调
         if (OnScrollBar(e.OriginalSource as DependencyObject)) return;   // v80.4: 滚动条自己处理拖动
         Border card0 = UpToCard(e.OriginalSource as DependencyObject) as Border;
         string k0 = card0 == null ? null : card0.Tag as string;

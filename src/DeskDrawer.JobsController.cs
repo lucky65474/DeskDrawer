@@ -337,6 +337,21 @@ sealed class JobsController
             return r;
         }
 
+
+    void NoteSelfWriteIfDesktop(string destDir, string targetPath)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(destDir) || string.IsNullOrEmpty(targetPath)) return;
+            string dp = _h.DesktopPath;
+            if (string.IsNullOrEmpty(dp)) return;
+            string a = System.IO.Path.GetFullPath(destDir).TrimEnd('\\', '/');
+            string b = System.IO.Path.GetFullPath(dp).TrimEnd('\\', '/');
+            if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase)) _h.NoteSelfDesktopWrite(targetPath);
+        }
+        catch (Exception __ex) { Log.Swallow(__ex); }
+    }
+
     internal bool MovePathJob(string src, string destDir, ConflictCtx ctx, out string finalPath, bool migrate = true)
         {
             finalPath = null;
@@ -390,6 +405,7 @@ sealed class JobsController
                     }
                 }
                 finalPath = dst;
+                NoteSelfWriteIfDesktop(destDir, dst);
                 if (migrate)
                 {
                     Tags.Move(src, dst);
@@ -440,6 +456,7 @@ sealed class JobsController
                 if (isDir) { if (!CopyDirJob(src, dst)) return false; }
                 else if (!CopyFileJob(src, dst)) return false;
                 finalPath = dst;
+                NoteSelfWriteIfDesktop(destDir, dst);
                 return true;
             }
             catch (Exception ex)
@@ -817,6 +834,7 @@ sealed class JobsController
                     return false;
                 }
                 finalPath = dst;
+                NoteSelfWriteIfDesktop(destDir, dst);
                 Tags.Move(src, dst);
                 Classify.MoveOverride(_h.Settings, src, dst);
                 CanvasStore.MigrateKey(src, dst);   // v136: 改名/移动后画布分组跟随
